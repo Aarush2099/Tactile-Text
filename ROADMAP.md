@@ -2,6 +2,8 @@
 
 Strategic vision and timeline for TactileText project development and enhancement.
 
+> Planning document only. Checkboxes, dates, user counts, accuracy figures, and compliance targets below are not measurements from this repository. This repo contains the Flutter app (`lib/`, `android/`, `ios/`). It does not include device firmware. `lib/texttobraille` is an empty file.
+
 ---
 
 ## Current Status: v1.0.0 Release 🎯
@@ -361,9 +363,7 @@ To achieve this roadmap, we need:
 
 ## Questions About the Roadmap?
 
-- 📧 Email: roadmap@tactiletext.example.com
-- 💬 GitHub Discussions: [TactileText/discussions](https://github.com/TactileText/discussions)
-- 🐦 Twitter: [@TactileText](https://twitter.com/TactileText)
+- 💬 [Open an issue](https://github.com/Aarush2099/Tactile-Text/issues)
 
 ---
 

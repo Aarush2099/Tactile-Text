@@ -2,6 +2,8 @@
 
 Comprehensive technical documentation of TactileText system design and architecture.
 
+> **Scope of this repository.** The tree contains the Flutter app (`lib/`, `android/`, `ios/`) only. There is no firmware directory. Hardware sections below are design notes for a companion tactile display, not files you can build from here. `lib/texttobraille` is an empty file; Braille lookup tables are inline in `lib/home.dart`, `lib/bluetoothsettings.dart`, and `lib/ocr.dart`.
+
 ---
 
 ## Table of Contents
@@ -305,14 +307,10 @@ lib/ocr.dart
 └── Result processing
 
 lib/recorder.dart
-├── Audio recording
-├── Speech-to-text
-├── Audio playback
+└── WAV recording with flutter_audio_recorder (returns a file)
 
-lib/texttobraille/
-├── Text to Braille conversion
-├── Braille formatting
-└── Character encoding
+Speech recognition and Azure text-to-speech are called from lib/home.dart.
+lib/ocr.dart also calls tts_azure. lib/texttobraille is an empty file.
 ```
 
 **State Management**

@@ -101,8 +101,8 @@ flutter doctor --android-licenses
 ### Step 1: Clone Repository
 
 ```bash
-git clone https://github.com/yourusername/TactileText.git
-cd TactileText
+git clone https://github.com/Aarush2099/Tactile-Text.git
+cd Tactile-Text
 ```
 
 ### Step 2: Get Dependencies
@@ -287,6 +287,8 @@ flutter run -v
 
 ## 🖨️ Hardware Setup
 
+This repository does not include Arduino firmware, wiring files, or a sketch to upload. The notes below describe a companion display that is not in the tree.
+
 ### Components Needed
 
 - Arduino Uno microcontroller
@@ -324,12 +326,7 @@ Arduino Uno
 
 ### Arduino Code Setup
 
-1. Download [Arduino IDE](https://www.arduino.cc/en/software)
-2. Load firmware to Arduino:
-   - Connect Arduino via USB
-   - Select board: Tools → Board → Arduino Uno
-   - Select port: Tools → Port → COM* (Windows) or /dev/cu.* (Mac)
-   - Upload provided firmware
+No Arduino sketch is included in this repository. A companion display would need firmware from somewhere else before it could be uploaded with the Arduino IDE.
 
 ### Pairing Bluetooth Module
 
@@ -476,17 +473,14 @@ After setup, verify everything works:
 - [ ] App runs on device/emulator (`flutter run`)
 - [ ] Azure services configured and tested
 - [ ] Bluetooth module paired and operational
-- [ ] Arduino sketch uploaded and tested
-- [ ] Actuators respond to serial commands
+- [ ] Companion-display firmware is not in this repository, so there is no sketch here to upload
 
 ---
 
 ## 🆘 Need Help?
 
 - 📚 [Flutter Documentation](https://flutter.dev/docs)
-- 🐛 [Open an Issue](https://github.com/TactileText/issues)
-- 💬 [GitHub Discussions](https://github.com/TactileText/discussions)
-- 📧 Email: setup@tactiletext.example.com
+- 🐛 [Open an issue](https://github.com/Aarush2099/Tactile-Text/issues)
 
 ---
 

@@ -69,12 +69,12 @@ Before you start, ensure you have:
 1. **Fork the repository** on GitHub
 2. **Clone your fork** locally:
    ```bash
-   git clone https://github.com/YOUR_USERNAME/TactileText.git
-   cd TactileText
+   git clone https://github.com/YOUR_USERNAME/Tactile-Text.git
+   cd Tactile-Text
    ```
 3. **Add upstream remote** for syncing:
    ```bash
-   git remote add upstream https://github.com/ORIGINAL_OWNER/TactileText.git
+   git remote add upstream https://github.com/Aarush2099/Tactile-Text.git
    ```
 
 ---
@@ -433,7 +433,7 @@ When adding features:
 
 ### Before Reporting
 
-- Check [existing issues](https://github.com/TactileText/issues)
+- Check [existing issues](https://github.com/Aarush2099/Tactile-Text/issues)
 - Test with latest version
 - Verify it's reproducible
 
@@ -513,6 +513,4 @@ Your contributions make TactileText better and help create a more accessible wor
 
 ## Questions?
 
-- 💬 Join discussions on [GitHub Discussions](https://github.com/TactileText/discussions)
-- 📧 Email us at tactiletext@example.com
-- 🐦 Follow us on Twitter [@TactileText](https://twitter.com/TactileText)
+- 💬 [Open an issue](https://github.com/Aarush2099/Tactile-Text/issues)

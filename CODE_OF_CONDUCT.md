@@ -40,7 +40,7 @@ This Code of Conduct applies both within project spaces and in public spaces whe
 
 ## Reporting
 
-Instances of abusive, harassing, or otherwise unacceptable behavior may be reported by contacting the project team at conduct@tactiletext.example.com. 
+Instances of abusive, harassing, or otherwise unacceptable behavior may be reported by opening an issue at https://github.com/Aarush2099/Tactile-Text/issues. 
 
 All complaints will be reviewed and investigated and will result in a response that is deemed necessary and appropriate to the circumstances. The project team is obligated to maintain confidentiality with regard to the reporter of an incident.
 

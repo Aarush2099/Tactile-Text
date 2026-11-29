@@ -235,53 +235,53 @@ flutter devices
 2. Create a free account or sign in
 3. Verify payment method (free tier available)
 
-### Step 2: Create Cognitive Services Resource
+### Step 2: Create the Azure resources this app calls
 
-1. **Search for "Cognitive Services"**
-2. **Click "Create"**
-3. **Select "Multi-service account"** (for all services)
-4. **Configure:**
-   - Subscription: Your subscription
-   - Resource group: Create new
-   - Region: Closest to your location
-   - Name: `tactiltext-services`
-   - Pricing tier: `Free (F0)` or `Standard (S0)`
-5. **Review and Create**
+The Dart sources call three Azure APIs. Each one has its own build-time key:
 
-### Step 3: Get API Keys
+| Define | Used for | Where |
+| --- | --- | --- |
+| `AZURE_VISION_KEY` | Computer Vision OCR | `lib/home.dart`, `lib/ocr.dart`, `lib/bluetoothsettings.dart` |
+| `AZURE_SPEECH_KEY` | Speech-to-text | `lib/home.dart` |
+| `AZURE_TTS_KEY` | Text-to-speech (`tts_azure`) | `lib/home.dart`, `lib/ocr.dart` |
 
-1. Go to created resource
-2. **Left panel → Keys and Endpoint**
-3. Copy:
-   - **Key 1** or **Key 2**
-   - **Endpoint**
+`AZURE_SPEECH_REGION` is the region passed to `TTSAzure`. It defaults to `eastus`.
 
-### Step 4: Configure in App
+The default OCR endpoint is `https://brailled.cognitiveservices.azure.com/vision/v3.1/ocr`. The default speech-to-text endpoint is the `eastus` conversation-recognition URL. Override them with `AZURE_VISION_ENDPOINT` and `AZURE_SPEECH_ENDPOINT` when the keys belong to a different resource. Names are listed in [azure_defines.example.json](azure_defines.example.json).
 
-Create/update `lib/config/azure_config.dart`:
+Create a Computer Vision resource and a Speech resource (or one resource that covers the API you are calling). In the Azure portal, open the resource, then **Keys and Endpoint**, and copy a key. Do not paste that key into a Dart file.
 
-```dart
-class AzureConfig {
-  static const String API_KEY = 'YOUR_API_KEY_HERE';
-  static const String ENDPOINT = 'https://REGION.tts.speech.microsoft.com';
-  static const String REGION = 'your-region'; // e.g., 'eastus'
-}
-```
+### Step 3: Pass the keys at build time
 
-**⚠️ Security Note:** Never commit API keys. Use environment variables:
+`lib/azure_env.dart` reads the values with `String.fromEnvironment`. A shell `export` is not enough. Pass the same flags to `flutter run`, `flutter build apk`, and `flutter build ios`.
 
 ```bash
-export AZURE_API_KEY='your-key'
-export AZURE_ENDPOINT='your-endpoint'
-export AZURE_REGION='your-region'
+flutter run \
+  --dart-define=AZURE_VISION_KEY=your-computer-vision-key \
+  --dart-define=AZURE_SPEECH_KEY=your-speech-to-text-key \
+  --dart-define=AZURE_TTS_KEY=your-text-to-speech-key
 ```
 
-### Step 5: Test Configuration
+Optional, when the defaults are wrong for the new resource:
 
 ```bash
-flutter run -v
-# Watch logs for Azure connection confirmation
+flutter run \
+  --dart-define=AZURE_SPEECH_REGION=eastus \
+  --dart-define=AZURE_VISION_ENDPOINT=https://YOUR_RESOURCE.cognitiveservices.azure.com/vision/v3.1/ocr \
+  --dart-define=AZURE_SPEECH_ENDPOINT=https://YOUR_REGION.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1?language=en-IN \
+  --dart-define=AZURE_VISION_KEY=your-computer-vision-key \
+  --dart-define=AZURE_SPEECH_KEY=your-speech-to-text-key \
+  --dart-define=AZURE_TTS_KEY=your-text-to-speech-key
 ```
+
+On a Flutter version that supports `--dart-define-from-file`, copy the example and fill the empty key fields locally. `azure_defines.json` is gitignored.
+
+```bash
+cp azure_defines.example.json azure_defines.json
+flutter run --dart-define-from-file=azure_defines.json
+```
+
+The app still compiles when the keys are omitted. OCR, speech recognition, and text-to-speech requests then go out without a subscription key.
 
 ---
 

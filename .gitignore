@@ -81,6 +81,7 @@ ios/Flutter/flutter_export_environment.sh
 .env.local
 azure_config.dart
 config.dart
+azure_defines.json
 
 # Generated files
 *.g.dart

@@ -29,7 +29,7 @@ When the Braille toggle is selected, the app maps characters through those table
 
 The Dart SDK constraint in `pubspec.yaml` is `>=2.1.0 <3.0.0`.
 
-Azure subscription keys are written into the Dart sources. Rotate them and keep the values out of docs and new commits.
+Azure subscription keys are not stored in source. `lib/azure_env.dart` reads `AZURE_VISION_KEY` (Computer Vision OCR), `AZURE_SPEECH_KEY` (speech-to-text), and `AZURE_TTS_KEY` (text-to-speech) from `--dart-define`. Setup is in [INSTALLATION.md](INSTALLATION.md).
 
 ## Getting started
 
@@ -37,7 +37,10 @@ Azure subscription keys are written into the Dart sources. Rotate them and keep 
 git clone https://github.com/Aarush2099/Tactile-Text.git
 cd Tactile-Text
 flutter pub get
-flutter run
+flutter run \
+  --dart-define=AZURE_VISION_KEY=your-computer-vision-key \
+  --dart-define=AZURE_SPEECH_KEY=your-speech-to-text-key \
+  --dart-define=AZURE_TTS_KEY=your-text-to-speech-key
 ```
 
 Setup notes: [INSTALLATION.md](INSTALLATION.md). Design write-up: [ARCHITECTURE.md](ARCHITECTURE.md). Planning notes: [ROADMAP.md](ROADMAP.md). Dates, user counts, accuracy figures, and compliance claims in the roadmap are not measurements from this repository.
@@ -48,6 +51,7 @@ Setup notes: [INSTALLATION.md](INSTALLATION.md). Design write-up: [ARCHITECTURE.
 Tactile-Text/
 ├── lib/
 │   ├── main.dart
+│   ├── azure_env.dart
 │   ├── home.dart
 │   ├── bluetoothsettings.dart
 │   ├── ocr.dart

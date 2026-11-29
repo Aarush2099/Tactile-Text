@@ -552,9 +552,8 @@ final response = await dio.post(
 - Display keys in logs
 
 ✅ DO:
-- Use environment variables
-- Store in secure config files (not tracked)
-- Use platform-specific secure storage
+- Pass keys with `--dart-define` (read in `lib/azure_env.dart`)
+- Keep a filled-in `azure_defines.json` untracked
 - Rotate keys regularly
 ```
 

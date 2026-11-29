@@ -1,3 +1,4 @@
+import 'azure_env.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter_bluetooth/home.dart';
@@ -34,16 +35,16 @@ class _BluetoothAppState extends State<BluetoothApp> {
 
   String Braille = '';
   Map<String, String> headers = {
-    'Ocp-Apim-Subscription-Key': '7e358799b1fd4643aee3ee0e9283938d',
+    'Ocp-Apim-Subscription-Key': AzureEnv.visionKey,
     'Content-Type': 'multipart/form-data'
   };
 
   var url =
-      Uri.parse('https://brailled.cognitiveservices.azure.com/vision/v3.1/ocr');
+      Uri.parse(AzureEnv.visionEndpoint);
   var req = http.MultipartRequest(
       'POST',
       Uri.parse(
-          'https://brailled.cognitiveservices.azure.com/vision/v3.1/ocr'));
+          AzureEnv.visionEndpoint));
 
   Future<Uint8List> payload;
   File _image;
@@ -52,7 +53,7 @@ class _BluetoothAppState extends State<BluetoothApp> {
     var image = await ImagePicker.pickImage(source: ImageSource.camera);
     Future<Image> payload;
     await uploadImage(image.path,
-        'https://brailled.cognitiveservices.azure.com/vision/v3.1/ocr');
+        AzureEnv.visionEndpoint);
 
     print('object');
 
@@ -65,7 +66,7 @@ class _BluetoothAppState extends State<BluetoothApp> {
     var image = await ImagePicker.pickImage(source: ImageSource.gallery);
     var payload = await image.readAsBytes();
     await uploadImage(image.path,
-        'https://brailled.cognitiveservices.azure.com/vision/v3.1/ocr');
+        AzureEnv.visionEndpoint);
 
     print('object');
 

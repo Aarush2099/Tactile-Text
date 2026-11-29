@@ -1,3 +1,4 @@
+import 'azure_env.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bluetooth/openTextFile.dart';
 import 'dart:async';
@@ -67,16 +68,16 @@ class _HomeState extends State<Home> {
   String Braille = '';
   String BrailleDisplay = '';
   Map<String, String> headers = {
-    'Ocp-Apim-Subscription-Key': '7e358799b1fd4643aee3ee0e9283938d',
+    'Ocp-Apim-Subscription-Key': AzureEnv.visionKey,
     'Content-Type': 'multipart/form-data'
   };
 
   var url =
-      Uri.parse('https://brailled.cognitiveservices.azure.com/vision/v3.1/ocr');
+      Uri.parse(AzureEnv.visionEndpoint);
   var req = http.MultipartRequest(
       'POST',
       Uri.parse(
-          'https://brailled.cognitiveservices.azure.com/vision/v3.1/ocr'));
+          AzureEnv.visionEndpoint));
 
   Future<Uint8List> payload;
   File _image;
@@ -85,7 +86,7 @@ class _HomeState extends State<Home> {
     var image = await ImagePicker.pickImage(source: ImageSource.camera);
     Future<Image> payload;
     await uploadImage(image.path,
-        'https://brailled.cognitiveservices.azure.com/vision/v3.1/ocr');
+        AzureEnv.visionEndpoint);
 
     print('object');
 
@@ -98,7 +99,7 @@ class _HomeState extends State<Home> {
     var image = await ImagePicker.pickImage(source: ImageSource.gallery);
     var payload = await image.readAsBytes();
     await uploadImage(image.path,
-        'https://brailled.cognitiveservices.azure.com/vision/v3.1/ocr');
+        AzureEnv.visionEndpoint);
 
     print('object');
 
@@ -115,7 +116,7 @@ class _HomeState extends State<Home> {
       final bytes = filee.readAsBytesSync();
 
       var headers = {
-        'Ocp-Apim-Subscription-Key': '602081f946c94fe785e530194cef6b48',
+        'Ocp-Apim-Subscription-Key': AzureEnv.speechKey,
         'Content-Type': 'audio/wav'
       };
 
@@ -125,7 +126,7 @@ class _HomeState extends State<Home> {
 
       try {
         response = await http.post(
-          "https://eastus.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1?language=en-IN",
+          AzureEnv.speechEndpoint,
           body: bytes,
           headers: headers,
         );
@@ -154,7 +155,7 @@ class _HomeState extends State<Home> {
     final bytes = file.readAsBytesSync();
 
     var headers = {
-      'Ocp-Apim-Subscription-Key': '602081f946c94fe785e530194cef6b48',
+      'Ocp-Apim-Subscription-Key': AzureEnv.speechKey,
       'Content-Type': 'audio/wav'
     };
 
@@ -164,7 +165,7 @@ class _HomeState extends State<Home> {
 
     try {
       response = await http.post(
-        "https://eastus.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1?language=en-IN",
+        AzureEnv.speechEndpoint,
         body: bytes,
         headers: headers,
       );
@@ -275,7 +276,7 @@ class _HomeState extends State<Home> {
     //initializeHive();
     openBox();
 
-    _ttsazure = TTSAzure("17f4cbe881614a68aacf9dc966ec408c", "eastus");
+    _ttsazure = TTSAzure(AzureEnv.ttsKey, AzureEnv.speechRegion);
 
     _controller.text = "Test";
     _ttsazure.play("tts", _lang, _shortName);

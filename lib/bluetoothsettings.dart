@@ -1,61 +1,46 @@
 import 'azure_env.dart';
+
 import 'dart:async';
 import 'dart:convert';
-import 'package:flutter_bluetooth/home.dart';
 
-import 'main.dart';
-import 'ocr.dart';
 import 'package:flutter/services.dart';
 
-import 'package:flutter/material.dart';
-import 'package:flutter_bluetooth_serial/flutter_bluetooth_serial.dart';
-import 'dart:convert';
-import 'dart:ffi';
-import 'dart:io';
-import 'dart:typed_data';
-import 'package:flutter_bluetooth/main.dart';
-import 'package:flutter_bluetooth_serial/flutter_bluetooth_serial.dart';
-import 'package:http/http.dart' as http;
-import 'bluetoothsettings.dart' as bt;
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_bluetooth_serial_plus/flutter_bluetooth_serial_plus.dart';
 
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'dart:io';
+
+import 'package:http/http.dart' as http;
+
 import 'package:image_picker/image_picker.dart';
-import 'package:json_annotation/json_annotation.dart';
-import 'dart:convert';
 
 class BluetoothApp extends StatefulWidget {
+  const BluetoothApp({super.key});
+
   @override
-  _BluetoothAppState createState() => _BluetoothAppState();
+  State<BluetoothApp> createState() => _BluetoothAppState();
 }
 
 class _BluetoothAppState extends State<BluetoothApp> {
-  final TextEditingController _controller = TextEditingController();
   String Binary = '';
 
   String Braille = '';
   Map<String, String> headers = {
     'Ocp-Apim-Subscription-Key': AzureEnv.visionKey,
-    'Content-Type': 'multipart/form-data'
+    'Content-Type': 'multipart/form-data',
   };
 
-  var url =
-      Uri.parse(AzureEnv.visionEndpoint);
-  var req = http.MultipartRequest(
-      'POST',
-      Uri.parse(
-          AzureEnv.visionEndpoint));
+  var url = Uri.parse(AzureEnv.visionEndpoint);
+  var req = http.MultipartRequest('POST', Uri.parse(AzureEnv.visionEndpoint));
 
-  Future<Uint8List> payload;
-  File _image;
+  Future<Uint8List>? payload;
+  File? _image;
 
   Future getImagefromcamera() async {
-    var image = await ImagePicker.pickImage(source: ImageSource.camera);
-    Future<Image> payload;
-    await uploadImage(image.path,
-        AzureEnv.visionEndpoint);
-
-    print('object');
+    final picked = await ImagePicker().pickImage(source: ImageSource.camera);
+    if (picked == null) return;
+    final image = File(picked.path);
+    await uploadImage(image.path, AzureEnv.visionEndpoint);
 
     setState(() {
       _image = image;
@@ -63,30 +48,24 @@ class _BluetoothAppState extends State<BluetoothApp> {
   }
 
   Future getImagefromGallery() async {
-    var image = await ImagePicker.pickImage(source: ImageSource.gallery);
-    var payload = await image.readAsBytes();
-    await uploadImage(image.path,
-        AzureEnv.visionEndpoint);
-
-    print('object');
+    final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
+    if (picked == null) return;
+    final image = File(picked.path);
+    await uploadImage(image.path, AzureEnv.visionEndpoint);
 
     setState(() {
       _image = image;
     });
   }
 
-  double _currentSliderValue = 20;
-
   // Initializing the Bluetooth connection state to be unknown
   BluetoothState _bluetoothState = BluetoothState.UNKNOWN;
   // Initializing a global key, as it would help us in showing a SnackBar later
-  final GlobalKey<ScaffoldState> _scaffoldKey = new GlobalKey<ScaffoldState>();
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   // Get the instance of the Bluetooth
-  FlutterBluetoothSerial _bluetooth = FlutterBluetoothSerial.instance;
+  final FlutterBluetoothSerial _bluetooth = FlutterBluetoothSerial.instance;
   // Track the Bluetooth connection with the remote device
-  BluetoothConnection connection;
-
-  int _deviceState;
+  BluetoothConnection? connection;
 
   bool isDisconnecting = false;
 
@@ -94,17 +73,17 @@ class _BluetoothAppState extends State<BluetoothApp> {
     'onBorderColor': Colors.green,
     'offBorderColor': Colors.red,
     'neutralBorderColor': Colors.transparent,
-    'onTextColor': Colors.green[700],
-    'offTextColor': Colors.red[700],
+    'onTextColor': Colors.green.shade700,
+    'offTextColor': Colors.red.shade700,
     'neutralTextColor': Colors.blue,
   };
 
   // To track whether the device is still connected to Bluetooth
-  bool get isConnected => connection != null && connection.isConnected;
+  bool get isConnected => connection?.isConnected ?? false;
 
   // Define some variables, which will be required later
   List<BluetoothDevice> _devicesList = [];
-  BluetoothDevice _device;
+  BluetoothDevice? _device;
   bool _connected = false;
   bool _isButtonUnavailable = false;
 
@@ -119,17 +98,15 @@ class _BluetoothAppState extends State<BluetoothApp> {
       });
     });
 
-    _deviceState = 0; // neutral
-
     // If the bluetooth of the device is not enabled,
     // then request permission to turn on bluetooth
     // as the app starts up
     enableBluetooth();
 
     // Listen for further state changes
-    FlutterBluetoothSerial.instance
-        .onStateChanged()
-        .listen((BluetoothState state) {
+    FlutterBluetoothSerial.instance.onStateChanged().listen((
+      BluetoothState state,
+    ) {
       setState(() {
         _bluetoothState = state;
         if (_bluetoothState == BluetoothState.STATE_OFF) {
@@ -145,7 +122,7 @@ class _BluetoothAppState extends State<BluetoothApp> {
     // Avoid memory leak and disconnect
     if (isConnected) {
       isDisconnecting = true;
-      connection.dispose();
+      connection?.dispose();
       connection = null;
     }
 
@@ -153,7 +130,7 @@ class _BluetoothAppState extends State<BluetoothApp> {
   }
 
   // Request Bluetooth permission from the user
-  Future<void> enableBluetooth() async {
+  Future<bool> enableBluetooth() async {
     // Retrieving the current Bluetooth state
     _bluetoothState = await FlutterBluetoothSerial.instance.state;
 
@@ -206,21 +183,15 @@ class _BluetoothAppState extends State<BluetoothApp> {
           centerTitle: true,
           backgroundColor: Colors.black,
           actions: <Widget>[
-            FlatButton.icon(
-              icon: Icon(
-                Icons.refresh,
-                color: Colors.white,
-              ),
-              label: Text(
-                "Refresh",
-                style: TextStyle(
-                  color: Colors.white,
+            TextButton.icon(
+              style: TextButton.styleFrom(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(30),
                 ),
+                overlayColor: Colors.deepPurple,
               ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(30),
-              ),
-              splashColor: Colors.deepPurple,
+              icon: Icon(Icons.refresh, color: Colors.white),
+              label: Text("Refresh", style: TextStyle(color: Colors.white)),
               onPressed: () async {
                 // So, that when new devices are paired
                 // while the app is running, user can refresh
@@ -232,182 +203,172 @@ class _BluetoothAppState extends State<BluetoothApp> {
             ),
           ],
         ),
-        body: Container(
-          child: ListView(
-            shrinkWrap: true,
-            children: <Widget>[
-              Visibility(
-                visible: _isButtonUnavailable &&
-                    _bluetoothState == BluetoothState.STATE_ON,
-                child: LinearProgressIndicator(
-                  backgroundColor: Colors.yellow,
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.red),
-                ),
+        body: ListView(
+          shrinkWrap: true,
+          children: <Widget>[
+            Visibility(
+              visible:
+                  _isButtonUnavailable &&
+                  _bluetoothState == BluetoothState.STATE_ON,
+              child: LinearProgressIndicator(
+                backgroundColor: Colors.yellow,
+                valueColor: AlwaysStoppedAnimation<Color>(Colors.red),
               ),
-              Padding(
-                padding: const EdgeInsets.all(10),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.start,
-                  children: <Widget>[
-                    Expanded(
-                      child: Text(
-                        'Enable Bluetooth',
-                        style: TextStyle(
-                          color: Colors.black,
-                          fontSize: 16,
-                        ),
-                      ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(10),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.start,
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      'Enable Bluetooth',
+                      style: TextStyle(color: Colors.black, fontSize: 16),
                     ),
-                    Switch(
-                      value: _bluetoothState.isEnabled,
-                      onChanged: (bool value) {
-                        future() async {
-                          if (value) {
-                            await FlutterBluetoothSerial.instance
-                                .requestEnable();
-                          } else {
-                            await FlutterBluetoothSerial.instance
-                                .requestDisable();
-                          }
-
-                          await getPairedDevices();
-                          _isButtonUnavailable = false;
-
-                          if (_connected) {
-                            _disconnect();
-                          }
+                  ),
+                  Switch(
+                    value: _bluetoothState.isEnabled,
+                    onChanged: (bool value) {
+                      future() async {
+                        if (value) {
+                          await FlutterBluetoothSerial.instance.requestEnable();
+                        } else {
+                          await FlutterBluetoothSerial.instance
+                              .requestDisable();
                         }
 
-                        future().then((_) {
-                          setState(() {});
-                        });
-                      },
-                    )
-                  ],
-                ),
-              ),
-              Stack(
-                children: <Widget>[
-                  Column(
-                    children: <Widget>[
-                      Padding(
-                        padding: const EdgeInsets.only(top: 10),
-                        child: Text(
-                          "PAIRED DEVICES",
-                          style: TextStyle(fontSize: 24, color: Colors.blue),
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.all(8.0),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: <Widget>[
-                            Text(
-                              'Device:',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            DropdownButton(
-                              items: _getDeviceItems(),
-                              onChanged: (value) =>
-                                  setState(() => _device = value),
-                              value: _devicesList.isNotEmpty ? _device : null,
-                            ),
-                            RaisedButton(
-                              onPressed: _isButtonUnavailable
-                                  ? null
-                                  : _connected
-                                      ? _disconnect
-                                      : _connect,
-                              child:
-                                  Text(_connected ? 'Disconnect' : 'Connect'),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Padding(
-                          padding: const EdgeInsets.all(16.0),
-                          child: Card(
-                            child: Text(
-                              Braille,
-                              textScaleFactor: 10,
-                            ),
-                            elevation: 10,
-                          )),
-                      Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: <Widget>[
-                          Center(
-                            child: Text(
-                              "Image Picker Example in Flutter",
-                              style: TextStyle(fontSize: 20),
-                            ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.all(16.0),
-                            child: Container(
-                              width: MediaQuery.of(context).size.width,
-                              height: 200.0,
-                              child: Center(
-                                child: _image == null
-                                    ? Text("No Image is picked")
-                                    : Image.file(_image),
-                              ),
-                            ),
-                          ),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                            children: <Widget>[
-                              FloatingActionButton(
-                                onPressed: getImagefromcamera,
-                                tooltip: "pickImage",
-                                child: Icon(Icons.add_a_photo),
-                              ),
-                              FloatingActionButton(
-                                onPressed: getImagefromGallery,
-                                tooltip: "Pick Image",
-                                child: Icon(Icons.camera_alt),
-                              )
-                            ],
-                          ),
-                        ],
-                      ),
-                    ],
+                        await getPairedDevices();
+                        _isButtonUnavailable = false;
+
+                        if (_connected) {
+                          _disconnect();
+                        }
+                      }
+
+                      future().then((_) {
+                        setState(() {});
+                      });
+                    },
                   ),
                 ],
               ),
-              Flexible(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Center(
-                    child: Column(
+            ),
+            Stack(
+              children: <Widget>[
+                Column(
+                  children: <Widget>[
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Text(
+                        "PAIRED DEVICES",
+                        style: TextStyle(fontSize: 24, color: Colors.blue),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(8.0),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: <Widget>[
+                          Text(
+                            'Device:',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          DropdownButton(
+                            items: _getDeviceItems(),
+                            onChanged: (value) =>
+                                setState(() => _device = value),
+                            value: _devicesList.isNotEmpty ? _device : null,
+                          ),
+                          ElevatedButton(
+                            onPressed: _isButtonUnavailable
+                                ? null
+                                : _connected
+                                ? _disconnect
+                                : _connect,
+                            child: Text(_connected ? 'Disconnect' : 'Connect'),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Card(
+                        elevation: 10,
+                        child: Text(Braille, textScaler: TextScaler.linear(10)),
+                      ),
+                    ),
+                    Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: <Widget>[
-                        Text(
-                          "NOTE: If you cannot find the device in the list, please pair the device by going to the bluetooth settings",
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.red,
+                        Center(
+                          child: Text(
+                            "Image Picker Example in Flutter",
+                            style: TextStyle(fontSize: 20),
                           ),
                         ),
-                        SizedBox(height: 15),
-                        RaisedButton(
-                          elevation: 2,
-                          child: Text("Bluetooth Settings"),
-                          onPressed: () {
-                            FlutterBluetoothSerial.instance.openSettings();
-                          },
+                        Padding(
+                          padding: const EdgeInsets.all(16.0),
+                          child: SizedBox(
+                            width: MediaQuery.of(context).size.width,
+                            height: 200.0,
+                            child: Center(
+                              child: _image == null
+                                  ? Text("No Image is picked")
+                                  : Image.file(_image!),
+                            ),
+                          ),
+                        ),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: <Widget>[
+                            FloatingActionButton(
+                              onPressed: getImagefromcamera,
+                              tooltip: "pickImage",
+                              child: Icon(Icons.add_a_photo),
+                            ),
+                            FloatingActionButton(
+                              onPressed: getImagefromGallery,
+                              tooltip: "Pick Image",
+                              child: Icon(Icons.camera_alt),
+                            ),
+                          ],
                         ),
                       ],
                     ),
+                  ],
+                ),
+              ],
+            ),
+            Flexible(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: <Widget>[
+                      Text(
+                        "NOTE: If you cannot find the device in the list, please pair the device by going to the bluetooth settings",
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.red,
+                        ),
+                      ),
+                      SizedBox(height: 15),
+                      ElevatedButton(
+                        style: ElevatedButton.styleFrom(elevation: 2),
+                        child: Text("Bluetooth Settings"),
+                        onPressed: () {
+                          FlutterBluetoothSerial.instance.openSettings();
+                        },
+                      ),
+                    ],
                   ),
                 ),
-              )
-            ],
-          ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -477,7 +438,7 @@ class _BluetoothAppState extends State<BluetoothApp> {
     '⠳',
     '⠻',
     '⠘',
-    '⠸'
+    '⠸',
   ];
   List asciicodes = [
     ' ',
@@ -543,7 +504,7 @@ class _BluetoothAppState extends State<BluetoothApp> {
     '\\',
     ']',
     '^',
-    '_'
+    '_',
   ];
   List dotcodes = [
     '',
@@ -609,27 +570,26 @@ class _BluetoothAppState extends State<BluetoothApp> {
     '1256',
     '12456',
     '45',
-    '456'
+    '456',
   ];
 
-  uploadImage(String filename, String url) async {
+  Future<void> uploadImage(String filename, String url) async {
     var request = http.MultipartRequest('POST', Uri.parse(url));
     request.headers.addAll(headers);
 
-    request.files.add(http.MultipartFile('picture',
-        File(filename).readAsBytes().asStream(), File(filename).lengthSync(),
-        filename: filename.split("/").last));
+    request.files.add(
+      http.MultipartFile(
+        'picture',
+        File(filename).readAsBytes().asStream(),
+        File(filename).lengthSync(),
+        filename: filename.split("/").last,
+      ),
+    );
     var res = await request.send();
     final respStr = await res.stream.bytesToString();
     var myMap = jsonDecode(respStr);
-    List JASON;
-
-    Map<String, dynamic> sublines;
-    var variab;
-    Map<String, dynamic> userrr;
 
     //myMap = Map.from(JASON);
-    Map<String, dynamic> user = jsonDecode(respStr);
 
     var userr = jsonDecode(respStr)['regions'];
 
@@ -645,7 +605,7 @@ class _BluetoothAppState extends State<BluetoothApp> {
     String myString = myMap.toString();
     RegExp exp = RegExp(r"text:(.+?(?=}))");
     Iterable<Match> texx = exp.allMatches(myString);
-    print("allMatches : " + exp.allMatches(myString).toString());
+    print("allMatches : ${exp.allMatches(myString)}");
     for (int i = 0; i < myString.length; i++) {
       if (myString[i] == 't') {
         if (myString[i + 1] == 'e') {
@@ -665,7 +625,7 @@ class _BluetoothAppState extends State<BluetoothApp> {
     }
     List WordsToSend = [];
     for (Match m in texx) {
-      String match = m[0];
+      String match = m[0]!;
       int idx = match.indexOf(':') + 2;
 
       WordsToSend.add(match.substring(idx).toString());
@@ -677,13 +637,12 @@ class _BluetoothAppState extends State<BluetoothApp> {
       String Sequence = dotcodes[indexofcodes].toString();
       Binary = '';
 
-      if (String == '') {
+      if (Sequence.isEmpty) {
         print(Binary);
       } else {
         try {
           for (int i = 0; i < 8; i++) {
             if (Sequence.contains(i.toString())) {
-              int IndexOfBinary = Sequence.indexOf(i.toString());
               Binary += '1';
             } else {
               Binary += '0';
@@ -704,8 +663,9 @@ class _BluetoothAppState extends State<BluetoothApp> {
         print(WordsToSend[i].toString());
         for (int j = 0; j < sendWord.length; j++) {
           try {
-            int indexofcodes =
-                asciicodes.indexOf(sendWord[j].toString().toLowerCase());
+            int indexofcodes = asciicodes.indexOf(
+              sendWord[j].toString().toLowerCase(),
+            );
 
             print(brailles[indexofcodes].toString().toLowerCase());
             print(dotcodes[indexofcodes].toString().toLowerCase());
@@ -720,17 +680,12 @@ class _BluetoothAppState extends State<BluetoothApp> {
 
           //print(sendWord[j].toString());
           //
-
         }
       }
     }
 
-    void alphbetToByte(String wordtobyte) {}
-
     SendToDevice();
     //print(WordsToSend);
-
-    var match = texx.length;
     // print('$match');
     //print(tex);
     //print('Howdy, ${user['regions'][1]['lines']}!');
@@ -745,16 +700,16 @@ class _BluetoothAppState extends State<BluetoothApp> {
   List<DropdownMenuItem<BluetoothDevice>> _getDeviceItems() {
     List<DropdownMenuItem<BluetoothDevice>> items = [];
     if (_devicesList.isEmpty) {
-      items.add(DropdownMenuItem(
-        child: Text('NONE'),
-      ));
+      items.add(DropdownMenuItem(child: Text('NONE')));
     } else {
-      _devicesList.forEach((device) {
-        items.add(DropdownMenuItem(
-          child: Text(device.name),
-          value: device,
-        ));
-      });
+      for (var device in _devicesList) {
+        items.add(
+          DropdownMenuItem(
+            value: device,
+            child: Text(device.name ?? device.address),
+          ),
+        );
+      }
     }
     return items;
   }
@@ -768,28 +723,29 @@ class _BluetoothAppState extends State<BluetoothApp> {
       display('No device selected');
     } else {
       if (!isConnected) {
-        await BluetoothConnection.toAddress(_device.address)
-            .then((_connection) {
-          print('Connected to the device');
-          connection = _connection;
-          setState(() {
-            _connected = true;
-          });
+        await BluetoothConnection.toAddress(_device!.address)
+            .then((conn) {
+              print('Connected to the device');
+              connection = conn;
+              setState(() {
+                _connected = true;
+              });
 
-          connection.input.listen(null).onDone(() {
-            if (isDisconnecting) {
-              print('Disconnecting locally!');
-            } else {
-              print('Disconnected remotely!');
-            }
-            if (this.mounted) {
-              setState(() {});
-            }
-          });
-        }).catchError((error) {
-          print('Cannot connect, exception occurred');
-          print(error);
-        });
+              connection!.input.listen(null).onDone(() {
+                if (isDisconnecting) {
+                  print('Disconnecting locally!');
+                } else {
+                  print('Disconnected remotely!');
+                }
+                if (mounted) {
+                  setState(() {});
+                }
+              });
+            })
+            .catchError((error) {
+              print('Cannot connect, exception occurred');
+              print(error);
+            });
         display('Device connected');
 
         setState(() => _isButtonUnavailable = false);
@@ -801,12 +757,11 @@ class _BluetoothAppState extends State<BluetoothApp> {
   void _disconnect() async {
     setState(() {
       _isButtonUnavailable = true;
-      _deviceState = 0;
     });
 
-    await connection.close();
+    await connection?.close();
     display('Device disconnected');
-    if (!connection.isConnected) {
+    if (!isConnected) {
       setState(() {
         _connected = false;
         _isButtonUnavailable = false;
@@ -817,40 +772,23 @@ class _BluetoothAppState extends State<BluetoothApp> {
   // Method to send message,
   // for turning the Bluetooth device on
 
-  void _sendOnMessageToBluetoothSlider(double m) async {
-    String a = m.toString();
-    connection.output.add(utf8.encode(a + "\r\n"));
-    await connection.output.allSent;
-    //display('Device Turned On');
-    setState(() {
-      _deviceState = 1; // device on
-    });
-  }
-
   Future<void> _sendBinary(String m) async {
-    connection.output.add(utf8.encode(m + "\r\n"));
-    await connection.output.allSent;
+    connection?.output.add(utf8.encode("$m\r\n"));
+    await connection?.output.allSent;
     display('Sent Binary Data');
     await Future.delayed(Duration(milliseconds: 100));
-    setState(() {
-      _deviceState = 1; // device on
-    });
+    setState(() {});
   }
 
   // Method to show a Snackbar,
   // taking message as the text
   Future display(
     String message, {
-    Duration duration: const Duration(seconds: 3),
+    Duration duration = const Duration(seconds: 3),
   }) async {
-    await new Future.delayed(new Duration(milliseconds: 100));
-    _scaffoldKey.currentState.showSnackBar(
-      new SnackBar(
-        content: new Text(
-          message,
-        ),
-        duration: duration,
-      ),
-    );
+    await Future.delayed(Duration(milliseconds: 100));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message), duration: duration));
   }
 }

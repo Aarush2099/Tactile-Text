@@ -243,7 +243,7 @@ The Dart sources call three Azure APIs. Each one has its own build-time key:
 | --- | --- | --- |
 | `AZURE_VISION_KEY` | Computer Vision OCR | `lib/home.dart`, `lib/ocr.dart`, `lib/bluetoothsettings.dart` |
 | `AZURE_SPEECH_KEY` | Speech-to-text | `lib/home.dart` |
-| `AZURE_TTS_KEY` | Text-to-speech (`tts_azure`) | `lib/home.dart`, `lib/ocr.dart` |
+| `AZURE_TTS_KEY` | Text-to-speech (`lib/azure_tts.dart`) | `lib/home.dart`, `lib/ocr.dart` |
 
 `AZURE_SPEECH_REGION` is the region passed to `TTSAzure`. It defaults to `eastus`.
 

@@ -183,10 +183,10 @@ Frontend
 └── Hive (Local Storage)
 
 Services & Integration
-├── flutter_bluetooth_serial (Bluetooth)
+├── flutter_bluetooth_serial_plus (Bluetooth)
 ├── image_picker (Camera/Gallery)
 ├── dio (HTTP Client)
-├── tts_azure (Text-to-Speech)
+├── lib/azure_tts.dart + audioplayers (Text-to-Speech)
 └── file_picker (File Selection)
 
 Backend Services
@@ -307,10 +307,10 @@ lib/ocr.dart
 └── Result processing
 
 lib/recorder.dart
-└── WAV recording with flutter_audio_recorder (returns a file)
+└── WAV recording with record (returns a file)
 
 Speech recognition and Azure text-to-speech are called from lib/home.dart.
-lib/ocr.dart also calls tts_azure. lib/texttobraille is an empty file.
+lib/ocr.dart also calls lib/azure_tts.dart. lib/texttobraille is an empty file.
 ```
 
 **State Management**

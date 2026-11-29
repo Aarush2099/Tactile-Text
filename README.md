@@ -20,14 +20,14 @@ There is no firmware directory. Arduino sketches and other companion-display har
 
 - **Text input** on the home screen text tab (`lib/home.dart`)
 - **OCR** of a camera or gallery image through Azure Computer Vision (`lib/home.dart`, `lib/ocr.dart`, `lib/bluetoothsettings.dart`)
-- **Recorder and speech**: `lib/recorder.dart` records a WAV file; `lib/home.dart` sends that audio to Azure speech recognition and plays audio with `tts_azure` (`lib/ocr.dart` also calls `tts_azure`)
+- **Recorder and speech**: `lib/recorder.dart` records a WAV file; `lib/home.dart` sends that audio to Azure speech recognition and plays Azure text-to-speech audio through `lib/azure_tts.dart` (`lib/ocr.dart` also calls `tts_azure`)
 - **File open and save**: name a text file, pick a saved name, and store entries with Hive (`lib/SaveTextFile.dart`, `lib/openTextFile.dart`, `lib/selectAndOpen.dart`, `lib/home.dart`)
-- **Bluetooth settings**: enable Bluetooth, list bonded devices, connect, and write a line over `flutter_bluetooth_serial` (`lib/home.dart`, `lib/bluetoothsettings.dart`)
+- **Bluetooth settings**: enable Bluetooth, list bonded devices, connect, and write a line over `flutter_bluetooth_serial_plus` (`lib/home.dart`, `lib/bluetoothsettings.dart`)
 - **Home UI**: three tabs (camera, text, microphone) with Braille / Text / Speech toggles (`lib/home.dart`)
 
 When the Braille toggle is selected, the app maps characters through those tables and sends an 8-character string of `0` and `1`, plus a newline, over the open Bluetooth connection (`_sendBinary` in `lib/home.dart`).
 
-The Dart SDK constraint in `pubspec.yaml` is `>=2.1.0 <3.0.0`.
+The Dart code is null-safe and targets Dart 3.13+ / Flutter 3.47+ (`flutter analyze` is clean). The Android and iOS project folders still date from Flutter 1.x and need regenerating before a device build.
 
 Azure subscription keys are not stored in source. `lib/azure_env.dart` reads `AZURE_VISION_KEY` (Computer Vision OCR), `AZURE_SPEECH_KEY` (speech-to-text), and `AZURE_TTS_KEY` (text-to-speech) from `--dart-define`. Setup is in [INSTALLATION.md](INSTALLATION.md).
 

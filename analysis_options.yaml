@@ -1,0 +1,15 @@
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+include: package:flutter_lints/flutter.yaml
+
+linter:
+  rules:
+    # Legacy file and class names; renaming would churn every import.
+    file_names: false
+    camel_case_types: false
+    non_constant_identifier_names: false
+    constant_identifier_names: false
+    avoid_print: false

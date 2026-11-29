@@ -1,54 +1,54 @@
 import 'azure_env.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_bluetooth/openTextFile.dart';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:tactile_text/openTextFile.dart';
+
 import 'dart:async';
 import 'dart:convert';
-import 'package:toggle_switch/toggle_switch.dart';
 
-import 'main.dart';
+import 'toggle_switch.dart';
+
 import 'package:flutter/services.dart';
 
-import 'package:flutter/material.dart';
-import 'package:flutter_bluetooth_serial/flutter_bluetooth_serial.dart';
-import 'dart:convert';
-import 'dart:ffi';
+import 'package:flutter_bluetooth_serial_plus/flutter_bluetooth_serial_plus.dart';
+
 import 'dart:io';
-import 'dart:typed_data';
-import 'package:flutter_bluetooth_serial/flutter_bluetooth_serial.dart';
+
 import 'package:http/http.dart' as http;
 
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:json_annotation/json_annotation.dart';
-import 'dart:convert';
-import 'package:tts_azure/tts_azure.dart';
+
+import 'azure_tts.dart';
 import 'SaveTextFile.dart';
+
 import 'package:path_provider/path_provider.dart';
-import 'package:hive/hive.dart';
 import 'package:hive_flutter/hive_flutter.dart';
-import 'SaveTextFile.dart';
+
 import 'selectAndOpen.dart';
+
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter_audio_recorder/flutter_audio_recorder.dart';
+
 import 'recorder.dart';
 
 class Home extends StatefulWidget {
+  const Home({super.key});
+
   @override
-  _HomeState createState() => _HomeState();
+  State<Home> createState() => _HomeState();
 }
 
 class _HomeState extends State<Home> {
   final TextEditingController _controller = TextEditingController();
-  File jsonFile;
-  Directory dir;
+  File? jsonFile;
+  Directory? dir;
   String Binary = '';
   String filename = 'myJSONFile.json';
   bool fileExists = false;
-  Map<String, String> fileContent;
-  TTSAzure _ttsazure;
-  String _lang = 'es-ES';
-  String _shortName = 'en-GB-HazelRUS';
+  Map<String, String>? fileContent;
+  late TTSAzure _ttsazure;
+  final String _lang = 'en-GB';
+  // en-GB-HazelRUS (a standard voice) was retired by Azure in 2024.
+  final String _shortName = 'en-GB-SoniaNeural';
   int OCRindex = 0;
   int Textindex = 0;
   bool isBrailleTextVisible = true;
@@ -62,33 +62,27 @@ class _HomeState extends State<Home> {
   Map<String, String> mapTypedTextFile = {};
   String textValueName = '';
   List<String> fileNameList = [];
-  bool hasPermission;
+  bool hasPermission = false;
   bool isSttTextAvailable = false;
 
   String Braille = '';
   String BrailleDisplay = '';
   Map<String, String> headers = {
     'Ocp-Apim-Subscription-Key': AzureEnv.visionKey,
-    'Content-Type': 'multipart/form-data'
+    'Content-Type': 'multipart/form-data',
   };
 
-  var url =
-      Uri.parse(AzureEnv.visionEndpoint);
-  var req = http.MultipartRequest(
-      'POST',
-      Uri.parse(
-          AzureEnv.visionEndpoint));
+  var url = Uri.parse(AzureEnv.visionEndpoint);
+  var req = http.MultipartRequest('POST', Uri.parse(AzureEnv.visionEndpoint));
 
-  Future<Uint8List> payload;
-  File _image;
+  Future<Uint8List>? payload;
+  File? _image;
 
   Future getImagefromcamera() async {
-    var image = await ImagePicker.pickImage(source: ImageSource.camera);
-    Future<Image> payload;
-    await uploadImage(image.path,
-        AzureEnv.visionEndpoint);
-
-    print('object');
+    final picked = await ImagePicker().pickImage(source: ImageSource.camera);
+    if (picked == null) return;
+    final image = File(picked.path);
+    await uploadImage(image.path, AzureEnv.visionEndpoint);
 
     setState(() {
       _image = image;
@@ -96,12 +90,10 @@ class _HomeState extends State<Home> {
   }
 
   Future getImagefromGallery() async {
-    var image = await ImagePicker.pickImage(source: ImageSource.gallery);
-    var payload = await image.readAsBytes();
-    await uploadImage(image.path,
-        AzureEnv.visionEndpoint);
-
-    print('object');
+    final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
+    if (picked == null) return;
+    final image = File(picked.path);
+    await uploadImage(image.path, AzureEnv.visionEndpoint);
 
     setState(() {
       _image = image;
@@ -109,24 +101,24 @@ class _HomeState extends State<Home> {
   }
 
   Future getAudioFile() async {
-    FilePickerResult result = await FilePicker.platform.pickFiles();
-    if (result != null) {
-      File filee = File(result.files.single.path);
-      var file = filee.readAsBytes();
+    final List<PlatformFile> picked = await FilePicker.pickFiles();
+    final String? pickedPath = picked.isEmpty ? null : picked.single.path;
+    if (pickedPath != null) {
+      File filee = File(pickedPath);
       final bytes = filee.readAsBytesSync();
 
       var headers = {
         'Ocp-Apim-Subscription-Key': AzureEnv.speechKey,
-        'Content-Type': 'audio/wav'
+        'Content-Type': 'audio/wav',
       };
 
-      var response;
+      http.Response? response;
       Map<String, dynamic> responseBody;
-      var recognizedVoiceText;
+      String recognizedVoiceText;
 
       try {
         response = await http.post(
-          AzureEnv.speechEndpoint,
+          Uri.parse(AzureEnv.speechEndpoint),
           body: bytes,
           headers: headers,
         );
@@ -156,23 +148,21 @@ class _HomeState extends State<Home> {
 
     var headers = {
       'Ocp-Apim-Subscription-Key': AzureEnv.speechKey,
-      'Content-Type': 'audio/wav'
+      'Content-Type': 'audio/wav',
     };
 
-    var response;
+    http.Response? response;
     Map<String, dynamic> responseBody;
-    var recognizedVoiceText;
 
     try {
       response = await http.post(
-        AzureEnv.speechEndpoint,
+        Uri.parse(AzureEnv.speechEndpoint),
         body: bytes,
         headers: headers,
       );
 
       // The response body is a string that needs to be decoded as a json in order to get the extract the text.
       responseBody = jsonDecode(response.body);
-      recognizedVoiceText = responseBody["DisplayText"];
       print(responseBody["DisplayText"].toString());
       textFileName = responseBody["DisplayText"].toString();
       isSttTextAvailable = true;
@@ -180,7 +170,6 @@ class _HomeState extends State<Home> {
     } catch (e) {
       isSttTextAvailable = false;
       print('Error: ${e.toString()}');
-      recognizedVoiceText = "Something went wrong";
     }
   }
 
@@ -188,18 +177,13 @@ class _HomeState extends State<Home> {
     await Hive.initFlutter();
   }
 
-  double _currentSliderValue = 20;
-
   // Initializing the Bluetooth connection state to be unknown
   BluetoothState _bluetoothState = BluetoothState.UNKNOWN;
   // Initializing a global key, as it would help us in showing a SnackBar later
-  final GlobalKey<ScaffoldState> _scaffoldKey = new GlobalKey<ScaffoldState>();
   // Get the instance of the Bluetooth
-  FlutterBluetoothSerial _bluetooth = FlutterBluetoothSerial.instance;
+  final FlutterBluetoothSerial _bluetooth = FlutterBluetoothSerial.instance;
   // Track the Bluetooth connection with the remote device
-  BluetoothConnection connection;
-
-  int _deviceState;
+  BluetoothConnection? connection;
 
   bool isDisconnecting = false;
 
@@ -207,24 +191,25 @@ class _HomeState extends State<Home> {
     'onBorderColor': Colors.green,
     'offBorderColor': Colors.red,
     'neutralBorderColor': Colors.transparent,
-    'onTextColor': Colors.green[700],
-    'offTextColor': Colors.red[700],
+    'onTextColor': Colors.green.shade700,
+    'offTextColor': Colors.red.shade700,
     'neutralTextColor': Colors.blue,
   };
 
   // To track whether the device is still connected to Bluetooth
-  bool get isConnected => connection != null && connection.isConnected;
+  bool get isConnected => connection?.isConnected ?? false;
 
   // Define some variables, which will be required later
   List<BluetoothDevice> _devicesList = [];
-  BluetoothDevice _device;
+  BluetoothDevice? _device;
   bool _connected = false;
   bool _isButtonUnavailable = false;
-  Box box;
+  // Opened asynchronously in initState; null until openBox() finishes.
+  Box? box;
 
   void putData() {
     try {
-      box.put(textFileName, Braille);
+      box?.put(textFileName, Braille);
     } catch (e) {
       print(e.toString());
     }
@@ -237,32 +222,35 @@ class _HomeState extends State<Home> {
   void putMapData() {
     print("Putting typed Text Map data");
     try {
-      box.put(textFileName, mapTypedTextFile[textFileName].toString());
+      box?.put(textFileName, mapTypedTextFile[textFileName].toString());
       textFileName = mapTypedTextFile[textFileName].toString();
     } catch (e) {
       print(e.toString());
     }
 
     print("Putting typed Text Map data");
-    print(box.toMap());
+    print(box?.toMap());
 
     setState(() {});
   }
 
   void getAll() {
     print("Getting all Data from Database");
-    print(box.toMap());
+    print(box?.toMap());
   }
 
   Future openBox() async {
-    dir = await getApplicationSupportDirectory();
-    Hive.init(dir.path);
+    final supportDir = await getApplicationSupportDirectory();
+    dir = supportDir;
+    Hive.init(supportDir.path);
     box = await Hive.openBox('testbox');
   }
 
-  recordAudioFile() async {
+  Future<void> recordAudioFile() async {
     final result = await Navigator.push(
-        context, MaterialPageRoute(builder: (context) => record()));
+      context,
+      MaterialPageRoute(builder: (context) => record()),
+    );
     getStt(result);
     //print(result.toString());
     //textFileName = result;
@@ -270,7 +258,7 @@ class _HomeState extends State<Home> {
   }
 
   @override
-  Future<void> initState() {
+  void initState() {
     super.initState();
 
     //initializeHive();
@@ -279,7 +267,6 @@ class _HomeState extends State<Home> {
     _ttsazure = TTSAzure(AzureEnv.ttsKey, AzureEnv.speechRegion);
 
     _controller.text = "Test";
-    _ttsazure.play("tts", _lang, _shortName);
 
     // Get current state
     FlutterBluetoothSerial.instance.state.then((state) {
@@ -288,17 +275,15 @@ class _HomeState extends State<Home> {
       });
     });
 
-    _deviceState = 0; // neutral
-
     // If the bluetooth of the device is not enabled,
     // then request permission to turn on bluetooth
     // as the app starts up
     enableBluetooth();
 
     // Listen for further state changes
-    FlutterBluetoothSerial.instance
-        .onStateChanged()
-        .listen((BluetoothState state) {
+    FlutterBluetoothSerial.instance.onStateChanged().listen((
+      BluetoothState state,
+    ) {
       setState(() {
         _bluetoothState = state;
         if (_bluetoothState == BluetoothState.STATE_OFF) {
@@ -314,7 +299,7 @@ class _HomeState extends State<Home> {
     // Avoid memory leak and disconnect
     if (isConnected) {
       isDisconnecting = true;
-      connection.dispose();
+      connection?.dispose();
       connection = null;
     }
 
@@ -322,7 +307,7 @@ class _HomeState extends State<Home> {
   }
 
   // Request Bluetooth permission from the user
-  Future<void> enableBluetooth() async {
+  Future<bool> enableBluetooth() async {
     // Retrieving the current Bluetooth state
     _bluetoothState = await FlutterBluetoothSerial.instance.state;
 
@@ -362,25 +347,27 @@ class _HomeState extends State<Home> {
     });
   }
 
-  NavigateToNameFile(BuildContext context) async {
+  Future<void> NavigateToNameFile(BuildContext context) async {
     final result = await Navigator.push(
-        context, MaterialPageRoute(builder: (context) => NameAndSave()));
+      context,
+      MaterialPageRoute(builder: (context) => NameAndSave()),
+    );
     print(result.toString());
     textFileName = result;
     putData();
   }
 
-  openTextFile(BuildContext context) async {
-    final map = await box.toMap();
+  Future<void> openTextFile(BuildContext context) async {
+    final map = box?.toMap() ?? {};
     map.forEach((key, value) {
       fileNameList.add(key.toString());
     });
     final result = await Navigator.push(
-        context,
-        MaterialPageRoute(
-            builder: (context) => SelectAndOpen(
-                  listOFFileName: fileNameList,
-                )));
+      context,
+      MaterialPageRoute(
+        builder: (context) => SelectAndOpen(listOFFileName: fileNameList),
+      ),
+    );
     print(result.toString());
     try {
       textFileName = map.values.elementAt(result);
@@ -394,9 +381,11 @@ class _HomeState extends State<Home> {
     setState(() {});
   }
 
-  typeAndSave(BuildContext context) async {
+  Future<void> typeAndSave(BuildContext context) async {
     final result = await Navigator.push(
-        context, MaterialPageRoute(builder: (context) => OpenFile()));
+      context,
+      MaterialPageRoute(builder: (context) => OpenFile()),
+    );
     print(result.toString());
     mapTypedTextFile = result;
     try {
@@ -421,21 +410,15 @@ class _HomeState extends State<Home> {
           centerTitle: true,
           backgroundColor: Colors.black,
           actions: <Widget>[
-            FlatButton.icon(
-              icon: Icon(
-                Icons.refresh,
-                color: Colors.white,
-              ),
-              label: Text(
-                "Refresh",
-                style: TextStyle(
-                  color: Colors.white,
+            TextButton.icon(
+              style: TextButton.styleFrom(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(30),
                 ),
+                overlayColor: Colors.deepPurple,
               ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(30),
-              ),
-              splashColor: Colors.deepPurple,
+              icon: Icon(Icons.refresh, color: Colors.white),
+              label: Text("Refresh", style: TextStyle(color: Colors.white)),
               onPressed: () async {
                 // So, that when new devices are paired
                 // while the app is running, user can refresh
@@ -448,247 +431,234 @@ class _HomeState extends State<Home> {
           ],
           bottom: TabBar(
             tabs: <Widget>[
-              Tab(
-                icon: Icon(Icons.camera),
-              ),
-              Tab(
-                icon: Icon(Icons.text_fields),
-              ),
-              Tab(
-                  icon: Icon(
-                Icons.mic,
-              ))
+              Tab(icon: Icon(Icons.camera)),
+              Tab(icon: Icon(Icons.text_fields)),
+              Tab(icon: Icon(Icons.mic)),
             ],
           ),
         ),
         body: TabBarView(
           children: <Widget>[
-            new Container(
-              child: ListView(
-                shrinkWrap: true,
-                children: <Widget>[
-                  Visibility(
-                    visible: _isButtonUnavailable &&
-                        _bluetoothState == BluetoothState.STATE_ON,
-                    child: LinearProgressIndicator(
-                      backgroundColor: Colors.yellow,
-                      valueColor: AlwaysStoppedAnimation<Color>(Colors.red),
-                    ),
+            ListView(
+              shrinkWrap: true,
+              children: <Widget>[
+                Visibility(
+                  visible:
+                      _isButtonUnavailable &&
+                      _bluetoothState == BluetoothState.STATE_ON,
+                  child: LinearProgressIndicator(
+                    backgroundColor: Colors.yellow,
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.red),
                   ),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 10),
-                      child: Text(
-                        "Bluetooth Settings and OCR",
-                        style: TextStyle(fontSize: 24, color: Colors.teal),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Text(
+                    "Bluetooth Settings and OCR",
+                    style: TextStyle(fontSize: 24, color: Colors.teal),
+                    textAlign: TextAlign.center,
                   ),
-                  Padding(
-                    padding: const EdgeInsets.all(10),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.start,
-                      children: <Widget>[
-                        Expanded(
-                          child: Text(
-                            'Enable Bluetooth',
-                            style: TextStyle(
-                              color: Colors.black,
-                              fontSize: 16,
-                            ),
-                          ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(10),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.start,
+                    children: <Widget>[
+                      Expanded(
+                        child: Text(
+                          'Enable Bluetooth',
+                          style: TextStyle(color: Colors.black, fontSize: 16),
                         ),
-                        Switch(
-                          value: _bluetoothState.isEnabled,
-                          onChanged: (bool value) {
-                            future() async {
-                              if (value) {
-                                await FlutterBluetoothSerial.instance
-                                    .requestEnable();
-                              } else {
-                                await FlutterBluetoothSerial.instance
-                                    .requestDisable();
-                              }
-
-                              await getPairedDevices();
-                              _isButtonUnavailable = false;
-
-                              if (_connected) {
-                                _disconnect();
-                              }
+                      ),
+                      Switch(
+                        value: _bluetoothState.isEnabled,
+                        onChanged: (bool value) {
+                          future() async {
+                            if (value) {
+                              await FlutterBluetoothSerial.instance
+                                  .requestEnable();
+                            } else {
+                              await FlutterBluetoothSerial.instance
+                                  .requestDisable();
                             }
 
-                            future().then((_) {
-                              setState(() {});
-                            });
-                          },
-                        )
-                      ],
-                    ),
+                            await getPairedDevices();
+                            _isButtonUnavailable = false;
+
+                            if (_connected) {
+                              _disconnect();
+                            }
+                          }
+
+                          future().then((_) {
+                            setState(() {});
+                          });
+                        },
+                      ),
+                    ],
                   ),
-                  Stack(
-                    children: <Widget>[
-                      Column(
-                        children: <Widget>[
-                          Padding(
-                            padding: const EdgeInsets.all(8.0),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                ),
+                Stack(
+                  children: <Widget>[
+                    Column(
+                      children: <Widget>[
+                        Padding(
+                          padding: const EdgeInsets.all(8.0),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: <Widget>[
+                              Text(
+                                'Device:',
+                                style: TextStyle(fontWeight: FontWeight.bold),
+                              ),
+                              DropdownButton(
+                                elevation: 25,
+                                items: _getDeviceItems(),
+                                onChanged: (value) =>
+                                    setState(() => _device = value),
+                                value: _devicesList.isNotEmpty ? _device : null,
+                              ),
+                              ElevatedButton(
+                                style: ElevatedButton.styleFrom(elevation: 25),
+                                onPressed: _isButtonUnavailable
+                                    ? null
+                                    : _connected
+                                    ? _disconnect
+                                    : _connect,
+                                child: Text(
+                                  _connected ? 'Disconnect' : 'Connect',
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
                               children: <Widget>[
-                                Text(
-                                  'Device:',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
+                                SizedBox(height: 15),
+                                ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                    elevation: 25,
                                   ),
-                                ),
-                                DropdownButton(
-                                  elevation: 25,
-                                  items: _getDeviceItems(),
-                                  onChanged: (value) =>
-                                      setState(() => _device = value),
-                                  value:
-                                      _devicesList.isNotEmpty ? _device : null,
-                                ),
-                                RaisedButton(
-                                  elevation: 25,
-                                  onPressed: _isButtonUnavailable
-                                      ? null
-                                      : _connected
-                                          ? _disconnect
-                                          : _connect,
-                                  child: Text(
-                                      _connected ? 'Disconnect' : 'Connect'),
+                                  child: Text("Bluetooth Settings"),
+                                  onPressed: () {
+                                    FlutterBluetoothSerial.instance
+                                        .openSettings();
+                                  },
                                 ),
                               ],
                             ),
                           ),
-                          Padding(
-                            padding: const EdgeInsets.all(20),
-                            child: Center(
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: <Widget>[
-                                  SizedBox(height: 15),
-                                  RaisedButton(
-                                    elevation: 25,
-                                    child: Text("Bluetooth Settings"),
-                                    onPressed: () {
-                                      FlutterBluetoothSerial.instance
-                                          .openSettings();
-                                    },
-                                  ),
-                                ],
-                              ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.all(16.0),
+                          child: ToggleSwitch(
+                            initialLabelIndex: OCRindex,
+                            labels: ['Braille', 'Text', 'Speech'],
+                            onToggle: (index) {
+                              OCRindex = index ?? 0;
+                              print(index.toString());
+                              setState(() {});
+                            },
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.all(16.0),
+                          child: Card(
+                            elevation: 10,
+                            child: Text(
+                              Braille + BrailleDisplay,
+                              textScaler: TextScaler.linear(TextScaleFactor),
                             ),
                           ),
-                          Padding(
+                        ),
+                        Visibility(
+                          visible: isVisible && OCRindex == 0,
+                          child: Padding(
                             padding: const EdgeInsets.all(16.0),
-                            child: ToggleSwitch(
-                              initialLabelIndex: OCRindex,
-                              labels: ['Braille', 'Text', 'Speech'],
-                              onToggle: (index) {
-                                OCRindex = index;
-                                print(index.toString());
-                                setState(() {});
+                            child: ElevatedButton(
+                              style: ElevatedButton.styleFrom(elevation: 25),
+                              child: Text('Send to Braille Device'),
+                              onPressed: () {
+                                OCRSender();
                               },
                             ),
                           ),
-                          Padding(
-                              padding: const EdgeInsets.all(16.0),
-                              child: Card(
-                                child: Text(
-                                  Braille + BrailleDisplay,
-                                  textScaleFactor: TextScaleFactor,
-                                ),
-                                elevation: 10,
-                              )),
-                          Visibility(
-                            visible: isVisible && OCRindex == 0,
-                            child: Padding(
-                              padding: const EdgeInsets.all(16.0),
-                              child: RaisedButton(
-                                elevation: 25,
-                                child: Text('Send to Braille Device'),
-                                onPressed: () {
-                                  OCRSender();
-                                },
-                              ),
+                        ),
+                        Visibility(
+                          visible: isVisible && OCRindex == 1,
+                          child: Padding(
+                            padding: const EdgeInsets.all(16.0),
+                            child: ElevatedButton(
+                              style: ElevatedButton.styleFrom(elevation: 25),
+                              child: Text('Save Text'),
+                              onPressed: () {
+                                OCRSender();
+                              },
                             ),
                           ),
-                          Visibility(
-                            visible: isVisible && OCRindex == 1,
-                            child: Padding(
-                              padding: const EdgeInsets.all(16.0),
-                              child: RaisedButton(
-                                elevation: 25,
-                                child: Text('Save Text'),
-                                onPressed: () {
-                                  OCRSender();
-                                },
-                              ),
+                        ),
+                        Visibility(
+                          visible: isVisible && OCRindex == 2,
+                          child: Padding(
+                            padding: const EdgeInsets.all(16.0),
+                            child: ElevatedButton(
+                              style: ElevatedButton.styleFrom(elevation: 25),
+                              child: Text('Convert to Speech'),
+                              onPressed: () {
+                                OCRSender();
+                              },
                             ),
                           ),
-                          Visibility(
-                            visible: isVisible && OCRindex == 2,
-                            child: Padding(
-                              padding: const EdgeInsets.all(16.0),
-                              child: RaisedButton(
-                                elevation: 25,
-                                child: Text('Convert to Speech'),
-                                onPressed: () {
-                                  OCRSender();
-                                },
+                        ),
+                        Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: <Widget>[
+                            Center(
+                              child: Text(
+                                "Select the conversion mode",
+                                style: TextStyle(fontSize: 20),
                               ),
                             ),
-                          ),
-                          Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: <Widget>[
-                              Center(
-                                child: Text(
-                                  "Select the conversion mode",
-                                  style: TextStyle(fontSize: 20),
+                            Padding(
+                              padding: const EdgeInsets.all(16.0),
+                              child: SizedBox(
+                                width: MediaQuery.of(context).size.width,
+                                height: 200.0,
+                                child: Center(
+                                  child: _image == null
+                                      ? Text("No Image is picked")
+                                      : Image.file(_image!),
                                 ),
                               ),
-                              Padding(
-                                padding: const EdgeInsets.all(16.0),
-                                child: Container(
-                                  width: MediaQuery.of(context).size.width,
-                                  height: 200.0,
-                                  child: Center(
-                                    child: _image == null
-                                        ? Text("No Image is picked")
-                                        : Image.file(_image),
-                                  ),
+                            ),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                              children: <Widget>[
+                                FloatingActionButton(
+                                  onPressed: getImagefromcamera,
+                                  tooltip: "pickImage",
+                                  child: Icon(Icons.add_a_photo),
                                 ),
-                              ),
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceEvenly,
-                                children: <Widget>[
-                                  FloatingActionButton(
-                                    onPressed: getImagefromcamera,
-                                    tooltip: "pickImage",
-                                    child: Icon(Icons.add_a_photo),
-                                  ),
-                                  FloatingActionButton(
-                                    onPressed: getImagefromGallery,
-                                    tooltip: "Pick Image",
-                                    child: Icon(Icons.camera_alt),
-                                  )
-                                ],
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+                                FloatingActionButton(
+                                  onPressed: getImagefromGallery,
+                                  tooltip: "Pick Image",
+                                  child: Icon(Icons.camera_alt),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ],
             ),
-            new Column(
+            Column(
               mainAxisAlignment: MainAxisAlignment.start,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
@@ -714,9 +684,11 @@ class _HomeState extends State<Home> {
                     children: [
                       Padding(
                         padding: const EdgeInsets.all(8.0),
-                        child: RaisedButton(
-                          splashColor: Colors.teal,
-                          elevation: 20,
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            overlayColor: Colors.teal,
+                            elevation: 20,
+                          ),
                           child: Text("Open Text File"),
                           onPressed: () {
                             openTextFile(context);
@@ -725,9 +697,11 @@ class _HomeState extends State<Home> {
                       ),
                       Padding(
                         padding: const EdgeInsets.all(8.0),
-                        child: RaisedButton(
-                          splashColor: Colors.teal,
-                          elevation: 25,
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            overlayColor: Colors.teal,
+                            elevation: 25,
+                          ),
                           child: Text("Type the Text"),
                           onPressed: () {
                             typeAndSave(context);
@@ -738,25 +712,27 @@ class _HomeState extends State<Home> {
                   ),
                 ),
                 Padding(
-                    padding: const EdgeInsets.all(3.0),
-                    child: Card(
-                      child: Text(
-                        textFileName,
-                        textScaleFactor: 1.5,
-                      ),
-                      elevation: 10,
-                    )),
+                  padding: const EdgeInsets.all(3.0),
+                  child: Card(
+                    elevation: 10,
+                    child: Text(
+                      textFileName,
+                      textScaler: TextScaler.linear(1.5),
+                    ),
+                  ),
+                ),
                 Visibility(
                   visible: isBrailleTextVisible,
                   child: Padding(
-                      padding: const EdgeInsets.all(3.0),
-                      child: Card(
-                        child: Text(
-                          Braille + BrailleDisplay,
-                          textScaleFactor: 3,
-                        ),
-                        elevation: 10,
-                      )),
+                    padding: const EdgeInsets.all(3.0),
+                    child: Card(
+                      elevation: 10,
+                      child: Text(
+                        Braille + BrailleDisplay,
+                        textScaler: TextScaler.linear(3),
+                      ),
+                    ),
+                  ),
                 ),
                 Flexible(
                   child: Padding(
@@ -765,7 +741,7 @@ class _HomeState extends State<Home> {
                       initialLabelIndex: Textindex,
                       labels: ['Braille', 'Speech'],
                       onToggle: (index) {
-                        Textindex = index;
+                        Textindex = index ?? 0;
                         if (Textindex == 0) {
                           isBrailleTextVisible = true;
                         } else {
@@ -780,8 +756,8 @@ class _HomeState extends State<Home> {
                 Flexible(
                   child: Visibility(
                     visible: isBrailleTextVisible,
-                    child: RaisedButton(
-                      elevation: 25,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(elevation: 25),
                       child: Text("Send to Braille Display"),
                       onPressed: () {
                         textSender();
@@ -792,21 +768,21 @@ class _HomeState extends State<Home> {
                 Flexible(
                   child: Visibility(
                     visible: !isBrailleTextVisible,
-                    child: RaisedButton(
-                      elevation: 25,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(elevation: 25),
                       child: Text("To Speech"),
                       onPressed: () {
                         textSender();
                       },
                     ),
                   ),
-                )
+                ),
               ],
             ),
             SizedBox(
               width: MediaQuery.of(context).size.width,
               height: MediaQuery.of(context).size.height * 0.09,
-              child: new Column(
+              child: Column(
                 mainAxisAlignment: MainAxisAlignment.start,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
@@ -830,34 +806,35 @@ class _HomeState extends State<Home> {
                         elevation: 30.0,
                         child: Text(
                           textFileName,
-                          textScaleFactor: 1.5,
+                          textScaler: TextScaler.linear(1.5),
                         ),
                       ),
                     ),
                   ),
                   Flexible(
-                      child: Padding(
-                    padding: const EdgeInsets.all(16.0),
-                    child: ToggleSwitch(
-                      initialLabelIndex: Speechindex,
-                      labels: ['Select', 'Record'],
-                      onToggle: (index) {
-                        Speechindex = index;
-                        if (Speechindex == 0) {
-                          isSpeechIndex = false;
-                        } else {
-                          isSpeechIndex = true;
-                        }
-                        setState(() {});
-                        print(index.toString());
-                      },
+                    child: Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: ToggleSwitch(
+                        initialLabelIndex: Speechindex,
+                        labels: ['Select', 'Record'],
+                        onToggle: (index) {
+                          Speechindex = index ?? 0;
+                          if (Speechindex == 0) {
+                            isSpeechIndex = false;
+                          } else {
+                            isSpeechIndex = true;
+                          }
+                          setState(() {});
+                          print(index.toString());
+                        },
+                      ),
                     ),
-                  )),
+                  ),
                   Visibility(
                     visible: !isSpeechIndex,
                     child: Flexible(
-                      child: RaisedButton(
-                        elevation: 25,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(elevation: 25),
                         child: Text("Select Audio File"),
                         onPressed: () {
                           getAudioFile();
@@ -868,8 +845,8 @@ class _HomeState extends State<Home> {
                   Visibility(
                     visible: isSpeechIndex,
                     child: Flexible(
-                      child: RaisedButton(
-                        elevation: 25,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(elevation: 25),
                         child: Text("Record Audio File"),
                         onPressed: () {
                           recordAudioFile();
@@ -884,7 +861,7 @@ class _HomeState extends State<Home> {
                         elevation: 10.0,
                         child: Text(
                           Braille + BrailleDisplay,
-                          textScaleFactor: 3.0,
+                          textScaler: TextScaler.linear(3.0),
                         ),
                       ),
                     ),
@@ -901,8 +878,8 @@ class _HomeState extends State<Home> {
                                 initialLabelIndex: speechToBSTIndex,
                                 labels: ['Braille', 'Speech', 'Text'],
                                 onToggle: (index) {
-                                  Speechindex = index;
-                                  speechToBSTIndex = index;
+                                  Speechindex = index ?? 0;
+                                  speechToBSTIndex = index ?? 0;
                                   setState(() {});
                                   print(index.toString());
                                 },
@@ -912,8 +889,10 @@ class _HomeState extends State<Home> {
                               visible: speechToBSTIndex == 0,
                               child: Padding(
                                 padding: const EdgeInsets.all(8.0),
-                                child: RaisedButton(
-                                  elevation: 25,
+                                child: ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                    elevation: 25,
+                                  ),
                                   child: Text("Send to Braille"),
                                   onPressed: () {
                                     sTTSender();
@@ -925,8 +904,10 @@ class _HomeState extends State<Home> {
                               visible: speechToBSTIndex == 1,
                               child: Padding(
                                 padding: const EdgeInsets.all(8.0),
-                                child: RaisedButton(
-                                  elevation: 25,
+                                child: ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                    elevation: 25,
+                                  ),
                                   child: Text("Convert to Speech"),
                                   onPressed: () {
                                     sTTSender();
@@ -938,8 +919,10 @@ class _HomeState extends State<Home> {
                               visible: speechToBSTIndex == 2,
                               child: Padding(
                                 padding: const EdgeInsets.all(8.0),
-                                child: RaisedButton(
-                                  elevation: 25,
+                                child: ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                    elevation: 25,
+                                  ),
                                   child: Text("Save Text File"),
                                   onPressed: () {
                                     NavigateToNameFile(context);
@@ -954,7 +937,7 @@ class _HomeState extends State<Home> {
                   ),
                 ],
               ),
-            )
+            ),
           ],
         ),
       ),
@@ -1025,7 +1008,7 @@ class _HomeState extends State<Home> {
     '⠳',
     '⠻',
     '⠘',
-    '⠸'
+    '⠸',
   ];
   List asciicodes = [
     ' ',
@@ -1091,7 +1074,7 @@ class _HomeState extends State<Home> {
     '\\',
     ']',
     '^',
-    '_'
+    '_',
   ];
   List dotcodes = [
     '',
@@ -1157,30 +1140,29 @@ class _HomeState extends State<Home> {
     '1256',
     '12456',
     '45',
-    '456'
+    '456',
   ];
 
   String OCRtoSpeech = '';
   List WordsToSend = [];
 
-  uploadImage(String filename, String url) async {
+  Future<void> uploadImage(String filename, String url) async {
     var request = http.MultipartRequest('POST', Uri.parse(url));
     request.headers.addAll(headers);
 
-    request.files.add(http.MultipartFile('picture',
-        File(filename).readAsBytes().asStream(), File(filename).lengthSync(),
-        filename: filename.split("/").last));
+    request.files.add(
+      http.MultipartFile(
+        'picture',
+        File(filename).readAsBytes().asStream(),
+        File(filename).lengthSync(),
+        filename: filename.split("/").last,
+      ),
+    );
     var res = await request.send();
     final respStr = await res.stream.bytesToString();
     var myMap = jsonDecode(respStr);
-    List JASON;
-
-    Map<String, dynamic> sublines;
-    var variab;
-    Map<String, dynamic> userrr;
 
     //myMap = Map.from(JASON);
-    Map<String, dynamic> user = jsonDecode(respStr);
 
     var userr = jsonDecode(respStr)['regions'];
 
@@ -1196,7 +1178,7 @@ class _HomeState extends State<Home> {
     String myString = myMap.toString();
     RegExp exp = RegExp(r"text:(.+?(?=}))");
     Iterable<Match> texx = exp.allMatches(myString);
-    print("allMatches : " + exp.allMatches(myString).toString());
+    print("allMatches : ${exp.allMatches(myString)}");
     for (int i = 0; i < myString.length; i++) {
       if (myString[i] == 't') {
         if (myString[i + 1] == 'e') {
@@ -1216,7 +1198,7 @@ class _HomeState extends State<Home> {
     }
 
     for (Match m in texx) {
-      String match = m[0];
+      String match = m[0]!;
       int idx = match.indexOf(':') + 1;
       OCRtoSpeech += match.substring(idx).toString();
       Braille = OCRtoSpeech;
@@ -1226,11 +1208,7 @@ class _HomeState extends State<Home> {
       //print(match.substring(idx));
     }
 
-    void alphbetToByte(String wordtobyte) {}
-
     //print(WordsToSend);
-
-    var match = texx.length;
     // print('$match');
     //print(tex);
     //print('Howdy, ${user['regions'][1]['lines']}!');
@@ -1248,13 +1226,12 @@ class _HomeState extends State<Home> {
       String Sequence = dotcodes[indexofcodes].toString();
       Binary = '';
 
-      if (String == '') {
+      if (Sequence.isEmpty) {
         print(Binary);
       } else {
         try {
           for (int i = 0; i < 8; i++) {
             if (Sequence.contains(i.toString())) {
-              int IndexOfBinary = Sequence.indexOf(i.toString());
               Binary += '1';
             } else {
               Binary += '0';
@@ -1279,8 +1256,9 @@ class _HomeState extends State<Home> {
           for (int j = 0; j < sendWord.length; j++) {
             try {
               TextScaleFactor = 3;
-              int indexofcodes =
-                  asciicodes.indexOf(sendWord[j].toString().toLowerCase());
+              int indexofcodes = asciicodes.indexOf(
+                sendWord[j].toString().toLowerCase(),
+              );
 
               print(brailles[indexofcodes].toString().toLowerCase());
               print(dotcodes[indexofcodes].toString().toLowerCase());
@@ -1295,20 +1273,20 @@ class _HomeState extends State<Home> {
 
             //print(sendWord[j].toString());
             //
-
           }
         }
       }
       if (OCRindex == 1) {
         TextScaleFactor = 1;
         Braille = OCRtoSpeech;
+        if (!mounted) return;
         NavigateToNameFile(context);
 
         setState(() {});
       }
       if (OCRindex == 2) {
         TextScaleFactor = 1;
-        _ttsazure.play(OCRtoSpeech, _lang, _shortName);
+        _ttsazure.speak(OCRtoSpeech, _lang, _shortName);
         Braille = OCRtoSpeech;
         setState(() {});
       }
@@ -1322,13 +1300,12 @@ class _HomeState extends State<Home> {
       String Sequence = dotcodes[indexofcodes].toString();
       Binary = '';
 
-      if (String == '') {
+      if (Sequence.isEmpty) {
         print(Binary);
       } else {
         try {
           for (int i = 0; i < 8; i++) {
             if (Sequence.contains(i.toString())) {
-              int IndexOfBinary = Sequence.indexOf(i.toString());
               Binary += '1';
             } else {
               Binary += '0';
@@ -1353,8 +1330,9 @@ class _HomeState extends State<Home> {
           print(sendTextContent[i].toString());
           for (int j = 0; j < sendWord.length; j++) {
             try {
-              int indexofcodes =
-                  asciicodes.indexOf(sendWord[j].toString().toLowerCase());
+              int indexofcodes = asciicodes.indexOf(
+                sendWord[j].toString().toLowerCase(),
+              );
 
               print(brailles[indexofcodes].toString().toLowerCase());
               print(dotcodes[indexofcodes].toString().toLowerCase());
@@ -1369,13 +1347,12 @@ class _HomeState extends State<Home> {
 
             //print(sendWord[j].toString());
             //
-
           }
         }
       }
 
       if (Textindex == 1) {
-        _ttsazure.play(sendTextContent, _lang, _shortName);
+        _ttsazure.speak(sendTextContent, _lang, _shortName);
         Braille = sendTextContent;
         setState(() {});
       }
@@ -1384,18 +1361,17 @@ class _HomeState extends State<Home> {
     SendToDevice(textFileName);
   }
 
-  sTTSender() {
+  void sTTSender() {
     Future<void> BinaryBraille(int indexofcodes) async {
       String Sequence = dotcodes[indexofcodes].toString();
       Binary = '';
 
-      if (String == '') {
+      if (Sequence.isEmpty) {
         print(Binary);
       } else {
         try {
           for (int i = 0; i < 8; i++) {
             if (Sequence.contains(i.toString())) {
-              int IndexOfBinary = Sequence.indexOf(i.toString());
               Binary += '1';
             } else {
               Binary += '0';
@@ -1419,8 +1395,9 @@ class _HomeState extends State<Home> {
           print(sendTextContent[i].toString());
           for (int j = 0; j < sendWord.length; j++) {
             try {
-              int indexofcodes =
-                  asciicodes.indexOf(sendWord[j].toString().toLowerCase());
+              int indexofcodes = asciicodes.indexOf(
+                sendWord[j].toString().toLowerCase(),
+              );
 
               print(brailles[indexofcodes].toString().toLowerCase());
               print(dotcodes[indexofcodes].toString().toLowerCase());
@@ -1436,18 +1413,17 @@ class _HomeState extends State<Home> {
 
             //print(sendWord[j].toString());
             //
-
           }
         }
       }
 
       if (speechToBSTIndex == 1) {
-        _ttsazure.play(sendTextContent, _lang, _shortName);
+        _ttsazure.speak(sendTextContent, _lang, _shortName);
         Braille = sendTextContent;
         setState(() {});
       }
       if (speechToBSTIndex == 2) {
-        _ttsazure.play(sendTextContent, _lang, _shortName);
+        _ttsazure.speak(sendTextContent, _lang, _shortName);
         Braille = sendTextContent;
         setState(() {});
       }
@@ -1460,16 +1436,16 @@ class _HomeState extends State<Home> {
   List<DropdownMenuItem<BluetoothDevice>> _getDeviceItems() {
     List<DropdownMenuItem<BluetoothDevice>> items = [];
     if (_devicesList.isEmpty) {
-      items.add(DropdownMenuItem(
-        child: Text('NONE'),
-      ));
+      items.add(DropdownMenuItem(child: Text('NONE')));
     } else {
-      _devicesList.forEach((device) {
-        items.add(DropdownMenuItem(
-          child: Text(device.name),
-          value: device,
-        ));
-      });
+      for (var device in _devicesList) {
+        items.add(
+          DropdownMenuItem(
+            value: device,
+            child: Text(device.name ?? device.address),
+          ),
+        );
+      }
     }
     return items;
   }
@@ -1483,28 +1459,29 @@ class _HomeState extends State<Home> {
       display('No device selected');
     } else {
       if (!isConnected) {
-        await BluetoothConnection.toAddress(_device.address)
-            .then((_connection) {
-          print('Connected to the device');
-          connection = _connection;
-          setState(() {
-            _connected = true;
-          });
+        await BluetoothConnection.toAddress(_device!.address)
+            .then((conn) {
+              print('Connected to the device');
+              connection = conn;
+              setState(() {
+                _connected = true;
+              });
 
-          connection.input.listen(null).onDone(() {
-            if (isDisconnecting) {
-              print('Disconnecting locally!');
-            } else {
-              print('Disconnected remotely!');
-            }
-            if (this.mounted) {
-              setState(() {});
-            }
-          });
-        }).catchError((error) {
-          print('Cannot connect, exception occurred');
-          print(error);
-        });
+              connection!.input.listen(null).onDone(() {
+                if (isDisconnecting) {
+                  print('Disconnecting locally!');
+                } else {
+                  print('Disconnected remotely!');
+                }
+                if (mounted) {
+                  setState(() {});
+                }
+              });
+            })
+            .catchError((error) {
+              print('Cannot connect, exception occurred');
+              print(error);
+            });
         display('Device connected');
 
         setState(() => _isButtonUnavailable = false);
@@ -1516,12 +1493,11 @@ class _HomeState extends State<Home> {
   void _disconnect() async {
     setState(() {
       _isButtonUnavailable = true;
-      _deviceState = 0;
     });
 
-    await connection.close();
+    await connection?.close();
     display('Device disconnected');
-    if (!connection.isConnected) {
+    if (!isConnected) {
       setState(() {
         _connected = false;
         _isButtonUnavailable = false;
@@ -1532,19 +1508,9 @@ class _HomeState extends State<Home> {
   // Method to send message,
   // for turning the Bluetooth device on
 
-  void _sendOnMessageToBluetoothSlider(double m) async {
-    String a = m.toString();
-    connection.output.add(utf8.encode(a + "\r\n"));
-    await connection.output.allSent;
-    //display('Device Turned On');
-    setState(() {
-      _deviceState = 1; // device on
-    });
-  }
-
   Future<void> _sendBinary(String m) async {
-    connection.output.add(utf8.encode(m + "\r\n"));
-    await connection.output.allSent;
+    connection?.output.add(utf8.encode("$m\r\n"));
+    await connection?.output.allSent;
     display('Sent Binary Data');
     await Future.delayed(Duration(milliseconds: 1000));
     setState(() {});
@@ -1554,8 +1520,8 @@ class _HomeState extends State<Home> {
   // taking message as the text
   Future display(
     String message, {
-    Duration duration: const Duration(seconds: 3),
+    Duration duration = const Duration(seconds: 3),
   }) async {
-    await new Future.delayed(new Duration(milliseconds: 100));
+    await Future.delayed(Duration(milliseconds: 100));
   }
 }

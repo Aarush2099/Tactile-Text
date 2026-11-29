@@ -1,8 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class NameAndSave extends StatefulWidget {
+  const NameAndSave({super.key});
+
   @override
-  _NameAndSaveState createState() => _NameAndSaveState();
+  State<NameAndSave> createState() => _NameAndSaveState();
 }
 
 class _NameAndSaveState extends State<NameAndSave> {
@@ -10,45 +12,49 @@ class _NameAndSaveState extends State<NameAndSave> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-        appBar: AppBar(
-          title: Text("Give a Name to Text File"),
-          centerTitle: true,
-        ),
-        body: Center(
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Flexible(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Flexible(
-                      child: TextField(
-                        controller: myController,
-                        decoration: InputDecoration(
-                            focusedBorder: OutlineInputBorder(
-                                borderSide:
-                                    BorderSide(color: Colors.black, width: 5)),
-                            hintText: 'Enter File Name'),
+      appBar: AppBar(
+        title: Text("Give a Name to Text File"),
+        centerTitle: true,
+      ),
+      body: Center(
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Flexible(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Flexible(
+                    child: TextField(
+                      controller: myController,
+                      decoration: InputDecoration(
+                        focusedBorder: OutlineInputBorder(
+                          borderSide: BorderSide(color: Colors.black, width: 5),
+                        ),
+                        hintText: 'Enter File Name',
                       ),
                     ),
-                    Flexible(
-                      child: RaisedButton(
-                        splashColor: Colors.teal,
+                  ),
+                  Flexible(
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
                         elevation: 20,
-                        child: Text('Save .txt File'),
-                        onPressed: () {
-                          Navigator.pop(context, myController.text);
-                        },
+                        overlayColor: Colors.teal,
                       ),
-                    )
-                  ],
-                ),
-              )
-            ],
-          ),
-        ));
+                      child: Text('Save .txt File'),
+                      onPressed: () {
+                        Navigator.pop(context, myController.text);
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

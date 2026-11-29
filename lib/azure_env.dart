@@ -22,7 +22,6 @@ class AzureEnv {
 
   static const String speechEndpoint = String.fromEnvironment(
     'AZURE_SPEECH_ENDPOINT',
-    defaultValue:
-        'https://eastus.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1?language=en-IN',
+    defaultValue: 'https://eastus.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1?language=en-IN',
   );
 }

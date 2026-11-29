@@ -1,16 +1,13 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SelectAndOpen extends StatelessWidget {
   final List<String> listOFFileName;
-  SelectAndOpen({Key key, @required this.listOFFileName}) : super(key: key);
+  const SelectAndOpen({super.key, required this.listOFFileName});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text("Select the text file"),
-        centerTitle: true,
-      ),
+      appBar: AppBar(title: Text("Select the text file"), centerTitle: true),
       body: Center(
         child: ListView.builder(
           itemCount: listOFFileName.length,
@@ -25,7 +22,7 @@ class SelectAndOpen extends StatelessWidget {
                   elevation: 25,
                   child: Text(
                     listOFFileName[index].toString(),
-                    textScaleFactor: 2,
+                    textScaler: TextScaler.linear(2),
                     textAlign: TextAlign.center,
                   ),
                 ),

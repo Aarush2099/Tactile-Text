@@ -1,55 +1,48 @@
 import 'azure_env.dart';
+
 import 'dart:convert';
-import 'dart:ffi';
 import 'dart:io';
 import 'dart:typed_data';
-import 'package:flutter_bluetooth/main.dart';
-import 'package:flutter_bluetooth_serial/flutter_bluetooth_serial.dart';
-import 'package:http/http.dart' as http;
-import 'bluetoothsettings.dart' as bt;
 
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+
+import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:json_annotation/json_annotation.dart';
-import 'dart:convert';
-import 'package:tts_azure/tts_azure.dart';
+
+import 'azure_tts.dart';
 
 class ocr with ChangeNotifier {}
 
 class MyHomePage extends StatefulWidget {
+  const MyHomePage({super.key});
+
   @override
-  _MyHomePageState createState() => _MyHomePageState();
+  State<MyHomePage> createState() => _MyHomePageState();
 }
 
 class _MyHomePageState extends State<MyHomePage> {
   String Binary = '';
-  TTSAzure _ttsazure;
-  TextEditingController _controller;
-  String _lang = 'es-ES';
-  String _shortName = 'en-GB-HazelRUS';
+  late TTSAzure _ttsazure;
+  final TextEditingController _controller = TextEditingController();
+  final String _lang = 'en-GB';
+  // en-GB-HazelRUS (a standard voice) was retired by Azure in 2024.
+  final String _shortName = 'en-GB-SoniaNeural';
   Map<String, String> headers = {
     'Ocp-Apim-Subscription-Key': AzureEnv.visionKey,
-    'Content-Type': 'multipart/form-data'
+    'Content-Type': 'multipart/form-data',
   };
 
-  var url =
-      Uri.parse(AzureEnv.visionEndpoint);
-  var req = http.MultipartRequest(
-      'POST',
-      Uri.parse(
-          AzureEnv.visionEndpoint));
+  var url = Uri.parse(AzureEnv.visionEndpoint);
+  var req = http.MultipartRequest('POST', Uri.parse(AzureEnv.visionEndpoint));
 
-  Future<Uint8List> payload;
-  File _image;
+  Future<Uint8List>? payload;
+  File? _image;
 
   Future getImagefromcamera() async {
-    var image = await ImagePicker.pickImage(source: ImageSource.camera);
-    Future<Image> payload;
-    await uploadImage(image.path,
-        AzureEnv.visionEndpoint);
-
-    print('object');
+    final picked = await ImagePicker().pickImage(source: ImageSource.camera);
+    if (picked == null) return;
+    final image = File(picked.path);
+    await uploadImage(image.path, AzureEnv.visionEndpoint);
 
     setState(() {
       _image = image;
@@ -57,12 +50,10 @@ class _MyHomePageState extends State<MyHomePage> {
   }
 
   Future getImagefromGallery() async {
-    var image = await ImagePicker.pickImage(source: ImageSource.gallery);
-    var payload = await image.readAsBytes();
-    await uploadImage(image.path,
-        AzureEnv.visionEndpoint);
-
-    print('object');
+    final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
+    if (picked == null) return;
+    final image = File(picked.path);
+    await uploadImage(image.path, AzureEnv.visionEndpoint);
 
     setState(() {
       _image = image;
@@ -72,18 +63,14 @@ class _MyHomePageState extends State<MyHomePage> {
   @override
   void initState() {
     _ttsazure = TTSAzure(AzureEnv.ttsKey, AzureEnv.speechRegion);
-    _controller = TextEditingController();
     _controller.text = "Test";
-    _ttsazure.play("tts", _lang, _shortName);
     super.initState();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text("Flutter Image Picker Example"),
-      ),
+      appBar: AppBar(title: Text("Flutter Image Picker Example")),
       body: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: <Widget>[
@@ -95,13 +82,13 @@ class _MyHomePageState extends State<MyHomePage> {
           ),
           Padding(
             padding: const EdgeInsets.all(16.0),
-            child: Container(
+            child: SizedBox(
               width: MediaQuery.of(context).size.width,
               height: 200.0,
               child: Center(
                 child: _image == null
                     ? Text("No Image is picked")
-                    : Image.file(_image),
+                    : Image.file(_image!),
               ),
             ),
           ),
@@ -117,9 +104,9 @@ class _MyHomePageState extends State<MyHomePage> {
                 onPressed: getImagefromGallery,
                 tooltip: "Pick Image",
                 child: Icon(Icons.camera_alt),
-              )
+              ),
             ],
-          )
+          ),
         ],
       ),
     );
@@ -189,7 +176,7 @@ class _MyHomePageState extends State<MyHomePage> {
     '⠳',
     '⠻',
     '⠘',
-    '⠸'
+    '⠸',
   ];
   List asciicodes = [
     ' ',
@@ -255,7 +242,7 @@ class _MyHomePageState extends State<MyHomePage> {
     '\\',
     ']',
     '^',
-    '_'
+    '_',
   ];
   List dotcodes = [
     '',
@@ -321,27 +308,26 @@ class _MyHomePageState extends State<MyHomePage> {
     '1256',
     '12456',
     '45',
-    '456'
+    '456',
   ];
 
-  uploadImage(String filename, String url) async {
+  Future<void> uploadImage(String filename, String url) async {
     var request = http.MultipartRequest('POST', Uri.parse(url));
     request.headers.addAll(headers);
 
-    request.files.add(http.MultipartFile('picture',
-        File(filename).readAsBytes().asStream(), File(filename).lengthSync(),
-        filename: filename.split("/").last));
+    request.files.add(
+      http.MultipartFile(
+        'picture',
+        File(filename).readAsBytes().asStream(),
+        File(filename).lengthSync(),
+        filename: filename.split("/").last,
+      ),
+    );
     var res = await request.send();
     final respStr = await res.stream.bytesToString();
     var myMap = jsonDecode(respStr);
-    List JASON;
-
-    Map<String, dynamic> sublines;
-    var variab;
-    Map<String, dynamic> userrr;
 
     //myMap = Map.from(JASON);
-    Map<String, dynamic> user = jsonDecode(respStr);
 
     var userr = jsonDecode(respStr)['regions'];
 
@@ -357,7 +343,7 @@ class _MyHomePageState extends State<MyHomePage> {
     String myString = myMap.toString();
     RegExp exp = RegExp(r"text:(.+?(?=}))");
     Iterable<Match> texx = exp.allMatches(myString);
-    print("allMatches : " + exp.allMatches(myString).toString());
+    print("allMatches : ${exp.allMatches(myString)}");
     for (int i = 0; i < myString.length; i++) {
       if (myString[i] == 't') {
         if (myString[i + 1] == 'e') {
@@ -375,35 +361,32 @@ class _MyHomePageState extends State<MyHomePage> {
         }
       }
     }
-    void _play(String tts) {
-      _ttsazure.play("tts", _lang, _shortName);
-    }
 
     List WordsToSend = [];
     String wordstosend = '';
     for (Match m in texx) {
-      String match = m[0];
+      String match = m[0]!;
       int idx = match.indexOf(':') + 1;
 
       WordsToSend.add(match.substring(idx).toString());
       wordstosend += (match.substring(idx).toString());
-      _ttsazure.play(wordstosend, _lang, _shortName);
+      _ttsazure.speak(wordstosend, _lang, _shortName);
 
       //print(match.substring(idx));
     }
     print(wordstosend);
 
+    // ignore: unused_element
     void BinaryBraille(int indexofcodes) {
       String Sequence = dotcodes[indexofcodes].toString();
       Binary = '';
 
-      if (String == '') {
+      if (Sequence.isEmpty) {
         //print(Binary);
       } else {
         try {
           for (int i = 0; i < 8; i++) {
             if (Sequence.contains(i.toString())) {
-              int IndexOfBinary = Sequence.indexOf(i.toString());
               Binary += '1';
             } else {
               Binary += '0';
@@ -422,6 +405,7 @@ class _MyHomePageState extends State<MyHomePage> {
         //print(WordsToSend[i].toString());
         for (int j = 0; j < sendWord.length; j++) {
           try {
+            // ignore: unused_local_variable
             int indexofcodes = asciicodes.indexOf(sendWord[j].toString());
             //print(brailles[indexofcodes].toString());
             //print(dotcodes[indexofcodes].toString());
@@ -432,17 +416,12 @@ class _MyHomePageState extends State<MyHomePage> {
 
           //print(sendWord[j].toString());
           //
-
         }
       }
     }
 
-    void alphbetToByte(String wordtobyte) {}
-
     SendToDevice();
     //print(WordsToSend);
-
-    var match = texx.length;
     // print('$match');
     //print(tex);
     //print('Howdy, ${user['regions'][1]['lines']}!');

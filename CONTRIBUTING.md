@@ -58,8 +58,8 @@ Project maintainers are responsible for clarifying the standards of acceptable b
 
 Before you start, ensure you have:
 
-- **Flutter SDK** (v3.0+): [Install Flutter](https://flutter.dev/docs/get-started/install)
-- **Dart SDK** (v2.1+): Comes with Flutter
+- **Flutter SDK** (v3.47+): [Install Flutter](https://flutter.dev/docs/get-started/install)
+- **Dart SDK** (v3.13+): Comes with Flutter
 - **Git**: [Install Git](https://git-scm.com/book/en/v2/Getting-Started-Installing-Git)
 - **Android Studio** or **Xcode** (for platform-specific development)
 - **A GitHub account**
@@ -231,7 +231,7 @@ git commit -m "docs(readme): add hardware assembly instructions"
 
 3. **Format code:**
    ```bash
-   flutter format .
+   dart format .
    dart analyze .
    ```
 

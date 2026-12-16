@@ -128,7 +128,7 @@ Use descriptive names:
 - Submit a pull request with clear description
 
 #### ✨ New Features
-- Check the [Roadmap](README.md#-future-roadmap)
+- Check the [Roadmap](ROADMAP.md)
 - Discuss major features in Issues first
 - Implement following code standards
 - Add tests and documentation

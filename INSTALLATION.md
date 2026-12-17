@@ -75,7 +75,7 @@ cd ~/development
 git clone https://github.com/flutter/flutter.git
 
 # Add to PATH in ~/.bashrc or ~/.zshrc
-export PATH="$PATH:~/development/flutter/bin"
+export PATH="$PATH:$HOME/development/flutter/bin"
 
 flutter --version
 ```

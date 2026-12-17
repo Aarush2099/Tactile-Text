@@ -20,7 +20,7 @@ There is no firmware directory. Arduino sketches and other companion-display har
 
 - **Text input** on the home screen text tab (`lib/home.dart`)
 - **OCR** of a camera or gallery image through Azure Computer Vision (`lib/home.dart`, `lib/ocr.dart`, `lib/bluetoothsettings.dart`)
-- **Recorder and speech**: `lib/recorder.dart` records a WAV file; `lib/home.dart` sends that audio to Azure speech recognition and plays Azure text-to-speech audio through `lib/azure_tts.dart` (`lib/ocr.dart` also calls `tts_azure`)
+- **Recorder and speech**: `lib/recorder.dart` records a WAV file; `lib/home.dart` sends that audio to Azure speech recognition and plays Azure text-to-speech audio through `lib/azure_tts.dart` (`lib/ocr.dart` also uses `TTSAzure` from `lib/azure_tts.dart`)
 - **File open and save**: name a text file, pick a saved name, and store entries with Hive (`lib/SaveTextFile.dart`, `lib/openTextFile.dart`, `lib/selectAndOpen.dart`, `lib/home.dart`)
 - **Bluetooth settings**: enable Bluetooth, list bonded devices, connect, and write a line over `flutter_bluetooth_serial_plus` (`lib/home.dart`, `lib/bluetoothsettings.dart`)
 - **Home UI**: three tabs (camera, text, microphone) with Braille / Text / Speech toggles (`lib/home.dart`)
